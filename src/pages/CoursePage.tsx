@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router'
+import { NavLink, Outlet, useParams } from 'react-router'
 import { useUser } from '@clerk/react'
 import { useSupabase } from '../hooks/useSupabase'
 
@@ -63,8 +63,21 @@ export default function CoursePage() {
     if (!course) return <p>Course not found.</p>
 
     return (
-        <>
-            <h1>{course.name}</h1>
-        </>
+        <div className="course-layout">
+            <div className="course-layout-content">
+                <aside className="course-sidebar">
+                    <nav className="course-sidebar-nav" aria-label="Course sections">
+                        <ul>
+                            <li><NavLink to="assignments">Assignments</NavLink></li>
+                            <li><NavLink to="students">Students</NavLink></li>
+                            <li><NavLink to="discussions">Discussions</NavLink></li>
+                        </ul>
+                    </nav>
+                </aside>
+                <section className="course-section">
+                    <Outlet context={course} />
+                </section>
+            </div>
+        </div>
     )
 }

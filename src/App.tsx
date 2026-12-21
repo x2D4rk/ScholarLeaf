@@ -13,7 +13,7 @@ function App() {
       <main>
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/Course" element={<RequireAuth><CoursePage /></RequireAuth>} />
+          <Route path="/Course/:courseId" element={<RequireAuth><CoursePage /></RequireAuth>} />
       </Routes>
       </main>
     </BrowserRouter>

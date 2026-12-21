@@ -55,7 +55,7 @@ export default function CourseList() {
         <h1>My Courses</h1>
         <section className='course-list-container'>
             {courses.map((course) => (
-            <CourseCard key={course.id} name={course.name}/>
+            <CourseCard key={course.id} id={course.id} name={course.name}/>
             ))}
     
         </section>

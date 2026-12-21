@@ -1,13 +1,13 @@
 import { Link } from 'react-router'
 import Sky from '../assets/sky.png'
 type courseCardProps = {
+    id: number,
     name: string,
-    key: number
 }
 
 export default function CourseCard(props : courseCardProps) {
     return (
-        <Link className="course-card" to="/Course">
+        <Link className="course-card" to={`/Course/${props.id}`}>
             <img src={Sky} alt="" />
             <div className="course-card-content">
                 <p className="course-card-code">course code</p>

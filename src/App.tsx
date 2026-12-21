@@ -1,32 +1,42 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import EnsureTeacher from './components/EnsureTeacher'
-import viteLogo from './assets/vite.svg'
-import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/react'
 import './App.css'
-import CourseList from './components/CourseList'
 import NavBar from './components/Navbar'
-import WorkToDo from './components/WorkToDo'
+import { useState } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
+import HomePage from './pages/HomePage'
+import CoursePage from './pages/CoursePage'
+import RequireAuth from './components/RequireAuth'
+import CourseAssignmentsPage from './pages/CourseAssignmentsPage'
+import CourseStudentsPage from './pages/CourseStudentsPage'
+import CourseDiscussionsPage from './pages/CourseDiscussionsPage'
 
-function App() {
-  const [count, setCount] = useState(0)
+function AppRoutes() {
+  const { pathname } = useLocation()
+  const isCourseRoute = pathname.startsWith('/Course/')
+  const [courseName, setCourseName] = useState<string | null>(null)
 
   return (
     <>
-      <NavBar />
-      <main>
-        <Show when="signed-in">
-          <div className="dashboard-layout">
-            <section className="dashboard-panel dashboard-courses">
-              <CourseList />
-            </section>
-            <WorkToDo />
-          </div>
-        </Show>
+      <NavBar courseName={isCourseRoute ? courseName : null} />
+      <main className={isCourseRoute ? 'course-route-main' : undefined}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/Course/:courseId" element={<RequireAuth><CoursePage onCourseNameChange={setCourseName} /></RequireAuth>}>
+            <Route index element={<Navigate to="students" replace />} />
+            <Route path="assignments" element={<CourseAssignmentsPage />} />
+            <Route path="students" element={<CourseStudentsPage />} />
+            <Route path="discussions" element={<CourseDiscussionsPage />} />
+          </Route>
+        </Routes>
       </main>
-      
     </>
+  )
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
   )
 }
 

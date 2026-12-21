@@ -1,15 +1,35 @@
 import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/react";
 import EnsureTeacher from "./EnsureTeacher";
+import { Link } from "react-router";
+import StudentManager from "../assets/StudentManager.svg"
 
-export default function NavBar() {
+type NavbarProps = {
+    courseName: string | null
+}
+
+export default function NavBar({ courseName }: NavbarProps) {
     return (
-        <nav>
+        <nav className="site-nav">
             <ul>
-                <li><a href="#">Home</a></li>
                 <li>
+                    <Link className="site-nav-brand" to="/">
+                        <img className="site-nav-logo" src={StudentManager} alt="" />
+                        <span>StudentManager</span>
+                    </Link>
+                </li>
+                {courseName && <li className="site-nav-course-name">{courseName}</li>}
+                <li className="site-nav-actions">
                     <Show when="signed-out">
-                        <SignInButton />
-                        <SignUpButton />
+                        <SignInButton mode="modal">
+                            <button type="button" className="site-nav-auth-button site-nav-sign-in">
+                                Sign in
+                            </button>
+                        </SignInButton>
+                        <SignUpButton mode="modal">
+                            <button type="button" className="site-nav-auth-button site-nav-sign-up">
+                                Sign up
+                            </button>
+                        </SignUpButton>
                     </Show>
                     <Show when="signed-in">
                         <EnsureTeacher />

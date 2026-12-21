@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useOutletContext } from 'react-router'
 import { useSupabase } from '../hooks/useSupabase'
+import RemoveStudentModal from '../components/RemoveStudentModal'
 
 type Course = {
   id: number
   teacher_id: string
   name: string
+  onStudentsCountChange: (count: number) => void
 }
 
 type Student = {
@@ -16,10 +19,35 @@ type Student = {
 
 export default function CourseStudentsPage() {
   const course = useOutletContext<Course>()
+  const courseId = course.id
+  const onStudentsCountChange = course.onStudentsCountChange
   const supabase = useSupabase()
   const [students, setStudents] = useState<Student[]>([])
+  const [availableStudents, setAvailableStudents] = useState<Student[]>([])
   const [loading, setLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [removeError, setRemoveError] = useState<string | null>(null)
+  const [selectedStudentId, setSelectedStudentId] = useState('')
+  const [addingStudent, setAddingStudent] = useState(false)
+  const [removingStudentId, setRemovingStudentId] = useState<number | null>(null)
+  const [studentToRemove, setStudentToRemove] = useState<Student | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [nameSortDirection, setNameSortDirection] = useState<'ascending' | 'descending'>('ascending')
+  const [addStudentOpen, setAddStudentOpen] = useState(false)
+  const [openMenuStudentId, setOpenMenuStudentId] = useState<number | null>(null)
+  const [menuPosition, setMenuPosition] = useState<{ top: number; left: number } | null>(null)
+  const actionMenuPopupRef = useRef<HTMLDivElement>(null)
+  const actionMenuTriggerRef = useRef<HTMLButtonElement>(null)
+
+  function getStudentName(student: Student) {
+    return [student.first_name, student.last_name].filter(Boolean).join(' ') || `Student ${student.id}`
+  }
+
+  function getStudentInitials(student: Student) {
+    const initials = `${student.first_name.trim().charAt(0)}${student.last_name.trim().charAt(0)}`
+    return initials.toUpperCase() || student.id.toString().slice(-2)
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -28,11 +56,12 @@ export default function CourseStudentsPage() {
       setLoading(true)
       setErrorMessage(null)
       setStudents([])
+      setAvailableStudents([])
 
       const { data: enrollments, error: enrollmentError } = await supabase
         .from('enrollments')
         .select('student_id')
-        .eq('course_id', course.id)
+        .eq('course_id', courseId)
 
       if (cancelled) return
 
@@ -43,15 +72,11 @@ export default function CourseStudentsPage() {
       }
 
       const studentIds = (enrollments ?? []).map((enrollment) => enrollment.student_id)
-      if (studentIds.length === 0) {
-        setLoading(false)
-        return
-      }
+      const enrolledStudentIds = new Set(studentIds)
 
       const { data, error } = await supabase
         .from('students')
         .select('id, first_name, last_name')
-        .in('id', studentIds)
         .order('first_name')
         .order('last_name')
 
@@ -60,7 +85,10 @@ export default function CourseStudentsPage() {
       if (error) {
         setErrorMessage(error.message)
       } else {
-        setStudents(data ?? [])
+        const allStudents = data ?? []
+        setStudents(allStudents.filter((student) => enrolledStudentIds.has(student.id)))
+        setAvailableStudents(allStudents.filter((student) => !enrolledStudentIds.has(student.id)))
+        onStudentsCountChange(studentIds.length)
       }
       setLoading(false)
     }
@@ -69,25 +97,314 @@ export default function CourseStudentsPage() {
     return () => {
       cancelled = true
     }
-  }, [course.id, supabase])
+  }, [courseId, onStudentsCountChange, supabase])
+
+  useLayoutEffect(() => {
+    if (openMenuStudentId === null) return
+
+    const trigger = actionMenuTriggerRef.current
+    if (!trigger) return
+
+    const rect = trigger.getBoundingClientRect()
+    const gap = 4
+    const menuWidth = Math.min(176, window.innerWidth - gap * 2)
+    const menuHeight = 48
+    const top =
+      window.innerHeight - rect.bottom >= menuHeight + gap
+        ? rect.bottom + gap
+        : Math.max(gap, rect.top - menuHeight - gap)
+    const left = Math.max(
+      gap,
+      Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - gap),
+    )
+
+    setMenuPosition({ top, left })
+  }, [openMenuStudentId])
+
+  useEffect(() => {
+    if (openMenuStudentId === null) return
+
+    function closeMenuOnOutsideClick(event: PointerEvent) {
+      if (
+        event.target instanceof Node &&
+        !actionMenuTriggerRef.current?.contains(event.target) &&
+        !actionMenuPopupRef.current?.contains(event.target)
+      ) {
+        setOpenMenuStudentId(null)
+      }
+    }
+
+    function closeMenuOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpenMenuStudentId(null)
+        actionMenuTriggerRef.current?.focus()
+      }
+    }
+
+    function closeMenuOnViewportChange() {
+      setOpenMenuStudentId(null)
+    }
+
+    document.addEventListener('pointerdown', closeMenuOnOutsideClick)
+    document.addEventListener('keydown', closeMenuOnEscape)
+    window.addEventListener('resize', closeMenuOnViewportChange)
+    window.addEventListener('scroll', closeMenuOnViewportChange, true)
+    return () => {
+      document.removeEventListener('pointerdown', closeMenuOnOutsideClick)
+      document.removeEventListener('keydown', closeMenuOnEscape)
+      window.removeEventListener('resize', closeMenuOnViewportChange)
+      window.removeEventListener('scroll', closeMenuOnViewportChange, true)
+    }
+  }, [openMenuStudentId])
+
+  async function addSelectedStudent() {
+    const student = availableStudents.find((item) => item.id === Number(selectedStudentId))
+    if (!student) return
+
+    setAddingStudent(true)
+    setActionError(null)
+
+    const { error } = await supabase
+      .from('enrollments')
+      .insert({ course_id: course.id, student_id: student.id })
+
+    if (error) {
+      setActionError(`Could not add ${getStudentName(student)}: ${error.message}`)
+      setAddingStudent(false)
+      return
+    }
+
+    const updatedStudents = [...students, student].sort((a, b) =>
+      getStudentName(a).localeCompare(getStudentName(b)),
+    )
+    setStudents(updatedStudents)
+    setAvailableStudents((current) => current.filter((item) => item.id !== student.id))
+    setSelectedStudentId('')
+    setAddStudentOpen(false)
+    onStudentsCountChange(updatedStudents.length)
+    setAddingStudent(false)
+  }
+
+  async function confirmRemoveStudent() {
+    if (!studentToRemove) return
+
+    const student = studentToRemove
+    const studentName = getStudentName(student)
+
+    setRemovingStudentId(student.id)
+    setRemoveError(null)
+
+    const { data: removedEnrollments, error } = await supabase
+      .from('enrollments')
+      .delete()
+      .eq('course_id', course.id)
+      .eq('student_id', student.id)
+      .select('student_id')
+
+    if (error) {
+      setRemoveError(`Could not remove ${studentName}: ${error.message}`)
+      setRemovingStudentId(null)
+      return
+    }
+
+    if (!removedEnrollments?.length) {
+      setRemoveError(
+        `No enrollment was removed for ${studentName}. Check that a DELETE policy allows you to manage this course's enrollments.`,
+      )
+      setRemovingStudentId(null)
+      return
+    }
+
+    const updatedStudents = students.filter((item) => item.id !== student.id)
+    setStudents(updatedStudents)
+    setAvailableStudents((current) =>
+      [...current, student].sort((a, b) => getStudentName(a).localeCompare(getStudentName(b))),
+    )
+    onStudentsCountChange(updatedStudents.length)
+    setRemovingStudentId(null)
+    setStudentToRemove(null)
+    setOpenMenuStudentId(null)
+  }
+
+  const filteredStudents = students
+    .filter((student) =>
+      getStudentName(student).toLocaleLowerCase().includes(searchQuery.trim().toLocaleLowerCase()),
+    )
+    .sort((a, b) => {
+      const direction = nameSortDirection === 'ascending' ? 1 : -1
+      return direction * getStudentName(a).localeCompare(getStudentName(b))
+    })
 
   return (
     <>
-      <h2>Students</h2>
+      <div className="course-students-header">
+        <h2>Students</h2>
+        {!loading && !errorMessage && (
+          <div className="course-students-header-actions">
+            <button
+              type="button"
+              className="course-student-add-trigger"
+              aria-expanded={addStudentOpen}
+              aria-controls="course-student-add"
+              onClick={() => {
+                setAddStudentOpen((open) => !open)
+                setActionError(null)
+              }}
+            >
+              {addStudentOpen ? 'Cancel' : '+ Add student'}
+            </button>
+            {addStudentOpen && (
+              <div id="course-student-add" className="course-student-add">
+                <label htmlFor="course-student-select">Add an existing student</label>
+                <div className="course-student-add-controls">
+                  <select
+                    id="course-student-select"
+                    value={selectedStudentId}
+                    onChange={(event) => setSelectedStudentId(event.target.value)}
+                    disabled={addingStudent || availableStudents.length === 0}
+                  >
+                    <option value="">Select a student</option>
+                    {availableStudents.map((student) => (
+                      <option key={student.id} value={student.id}>
+                        {getStudentName(student)}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => void addSelectedStudent()}
+                    disabled={addingStudent || !selectedStudentId}
+                  >
+                    {addingStudent ? 'Adding...' : 'Add student'}
+                  </button>
+                </div>
+                {availableStudents.length === 0 && (
+                  <p className="course-student-add-note">No other students are available to add.</p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      <input
+        className="course-student-search"
+        type="search"
+        placeholder="Search students"
+        aria-label="Search students"
+        value={searchQuery}
+        onChange={(event) => setSearchQuery(event.target.value)}
+      />
+      {actionError && <p className="course-student-error" role="alert">{actionError}</p>}
       {loading ? (
         <p>Loading students...</p>
       ) : errorMessage ? (
         <p>Could not load students: {errorMessage}</p>
       ) : students.length === 0 ? (
         <p>No students enrolled in this course yet.</p>
+      ) : filteredStudents.length === 0 ? (
+        <p>No students match: {searchQuery}</p>
       ) : (
-        <ul className="course-student-list">
-          {students.map((student) => (
-            <li key={student.id}>
-              {[student.first_name, student.last_name].filter(Boolean).join(' ')}
-            </li>
-          ))}
-        </ul>
+        <div className="course-student-table-wrap">
+          <table className="course-student-table">
+            <thead>
+              <tr>
+                <th scope="col" aria-sort={nameSortDirection}>
+                  <button
+                    type="button"
+                    className="course-student-sort-button"
+                    onClick={() =>
+                      setNameSortDirection((direction) =>
+                        direction === 'ascending' ? 'descending' : 'ascending',
+                      )
+                    }
+                  >
+                    Name
+                    <span className="course-student-sort-indicator" aria-hidden="true">
+                      {nameSortDirection === 'ascending' ? '↑' : '↓'}
+                    </span>
+                  </button>
+                </th>
+                <th scope="col">Missing work</th>
+                <th scope="col">Current grade</th>
+                <th scope="col" aria-label="Actions" />
+              </tr>
+            </thead>
+            <tbody>
+              {filteredStudents.map((student) => {
+                const menuOpen = openMenuStudentId === student.id
+                const studentName = getStudentName(student)
+
+                return (
+                  <tr key={student.id}>
+                    <td>
+                      <div className="course-student-name">
+                        <span className="course-student-avatar" aria-hidden="true">
+                          {getStudentInitials(student)}
+                        </span>
+                        <span>{studentName}</span>
+                      </div>
+                    </td>
+                    <td className="course-student-placeholder">—</td>
+                    <td className="course-student-placeholder">—</td>
+                    <td className="course-student-actions-cell">
+                      <div
+                        className="course-student-row-actions"
+                      >
+                        <button
+                          ref={menuOpen ? actionMenuTriggerRef : null}
+                          type="button"
+                          className="course-student-menu-trigger"
+                          aria-label={`Actions for ${studentName}`}
+                          aria-haspopup="menu"
+                          aria-expanded={menuOpen}
+                          aria-controls={menuOpen ? `student-menu-${student.id}` : undefined}
+                          onClick={() =>
+                            setOpenMenuStudentId(menuOpen ? null : student.id)
+                          }
+                        >
+                          <span aria-hidden="true">•••</span>
+                        </button>
+                      </div>
+                      {menuOpen && menuPosition && createPortal(
+                        <div
+                          ref={actionMenuPopupRef}
+                          id={`student-menu-${student.id}`}
+                          className="course-student-menu"
+                          role="menu"
+                          style={{ top: menuPosition.top, left: menuPosition.left }}
+                        >
+                            <button
+                              type="button"
+                              role="menuitem"
+                              autoFocus
+                              disabled={removingStudentId !== null}
+                              onClick={() => {
+                                setOpenMenuStudentId(null)
+                                setRemoveError(null)
+                                setStudentToRemove(student)
+                              }}
+                            >
+                              Remove from class
+                            </button>
+                        </div>,
+                        document.body,
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {studentToRemove && (
+        <RemoveStudentModal
+          studentName={getStudentName(studentToRemove)}
+          errorMessage={removeError}
+          isRemoving={removingStudentId === studentToRemove.id}
+          onCancel={() => setStudentToRemove(null)}
+          onConfirm={() => void confirmRemoveStudent()}
+        />
       )}
     </>
   )

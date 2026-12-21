@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useUser } from '@clerk/react' // change to '@clerk/clerk-react' if that is what you have installed
 import { useSupabase } from '../hooks/useSupabase'
+import CourseCard from './CourseCard'
 
 // Describes one row of the courses table
 type Course = {
@@ -50,13 +51,15 @@ export default function CourseList() {
   if (courses.length === 0) return <p>No courses yet.</p>
 
   return (
-    <section>
-      <h2>My courses</h2>
-      <ul>
-        {courses.map((course) => (
-          <li key={course.id}>{course.name}</li>
-        ))}
-      </ul>
-    </section>
+    <>
+        <h1>My Courses</h1>
+        <section className='course-list-container'>
+            {courses.map((course) => (
+            <CourseCard key={course.id} name={course.name}/>
+            ))}
+    
+        </section>
+    </>
+   
   )
 }

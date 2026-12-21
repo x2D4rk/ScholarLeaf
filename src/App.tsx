@@ -6,23 +6,25 @@ import viteLogo from './assets/vite.svg'
 import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/react'
 import './App.css'
 import CourseList from './components/CourseList'
+import NavBar from './components/Navbar'
+import WorkToDo from './components/WorkToDo'
 
 function App() {
   const [count, setCount] = useState(0)
 
   return (
     <>
-      <header>
-        <Show when="signed-out">
-          <SignInButton />
-          <SignUpButton />
-        </Show>
+      <NavBar />
+      <main>
         <Show when="signed-in">
-          <EnsureTeacher />
-          <UserButton />
-          <CourseList />
+          <div className="dashboard-layout">
+            <section className="dashboard-panel dashboard-courses">
+              <CourseList />
+            </section>
+            <WorkToDo />
+          </div>
         </Show>
-      </header>
+      </main>
       
     </>
   )

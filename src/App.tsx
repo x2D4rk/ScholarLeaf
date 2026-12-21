@@ -1,5 +1,6 @@
 import './App.css'
 import NavBar from './components/Navbar'
+import { useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import HomePage from './pages/HomePage'
 import CoursePage from './pages/CoursePage'
@@ -11,14 +12,15 @@ import CourseDiscussionsPage from './pages/CourseDiscussionsPage'
 function AppRoutes() {
   const { pathname } = useLocation()
   const isCourseRoute = pathname.startsWith('/Course/')
+  const [courseName, setCourseName] = useState<string | null>(null)
 
   return (
     <>
-      <NavBar />
+      <NavBar courseName={isCourseRoute ? courseName : null} />
       <main className={isCourseRoute ? 'course-route-main' : undefined}>
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/Course/:courseId" element={<RequireAuth><CoursePage /></RequireAuth>}>
+          <Route path="/Course/:courseId" element={<RequireAuth><CoursePage onCourseNameChange={setCourseName} /></RequireAuth>}>
             <Route index element={<Navigate to="students" replace />} />
             <Route path="assignments" element={<CourseAssignmentsPage />} />
             <Route path="students" element={<CourseStudentsPage />} />

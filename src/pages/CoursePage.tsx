@@ -134,6 +134,12 @@ export default function CoursePage({ onCourseNameChange }: CoursePageProps) {
                     <nav className="course-sidebar-nav" aria-label="Course sections">
                         <ul>
                             <li>
+                                <NavLink to="discussions">
+                                    <span>Discussions</span>
+                                    <span className="course-sidebar-count">0</span>
+                                </NavLink>
+                            </li>
+                            <li>
                                 <NavLink to="assignments">
                                     <span>Assignments</span>
                                     <span className="course-sidebar-count">
@@ -147,12 +153,6 @@ export default function CoursePage({ onCourseNameChange }: CoursePageProps) {
                                     <span className="course-sidebar-count">
                                         {sectionCounts.students ?? '—'}
                                     </span>
-                                </NavLink>
-                            </li>
-                            <li>
-                                <NavLink to="discussions">
-                                    <span>Discussions</span>
-                                    <span className="course-sidebar-count">0</span>
                                 </NavLink>
                             </li>
                         </ul>

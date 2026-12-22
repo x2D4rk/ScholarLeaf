@@ -22,7 +22,7 @@ function AppRoutes() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/Course/:courseId" element={<RequireAuth><CoursePage onCourseNameChange={setCourseName} /></RequireAuth>}>
-            <Route index element={<Navigate to="students" replace />} />
+            <Route index element={<Navigate to="discussions" replace />} />
             <Route path="assignments" element={<CourseAssignmentsPage />} />
             <Route path="assignments/new" element={<CourseAssignmentCreatePage />} />
             <Route path="students" element={<CourseStudentsPage />} />

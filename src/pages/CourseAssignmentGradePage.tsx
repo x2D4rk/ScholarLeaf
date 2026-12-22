@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useOutletContext, useParams, useSearchParams } from 'react-router'
 import { useSupabase } from '../hooks/useSupabase'
+import { fetchAll } from '../utils/fetchAll'
 
 type Course = {
   id: number
@@ -50,6 +51,7 @@ type SubmissionDownload = SubmissionRow & {
 }
 
 const SUBMISSIONS_BUCKET = 'assignment-submissions'
+const SIGN_BATCH_SIZE = 100
 
 function parseRouteId(value: string | null | undefined) {
   if (!value || !/^\d+$/.test(value)) return null
@@ -147,29 +149,35 @@ export default function CourseAssignmentGradePage() {
       }
 
       const loadedAssignment = assignmentData as Assignment
-      const enrollmentsQuery = supabase
-        .from('enrollments')
-        .select('student_id, students!inner(id, first_name, last_name)')
-        .eq('course_id', parsedCourseId)
-      const gradesQuery = supabase
-        .from('grades')
-        .select('student_id, score')
-        .eq('assignment_id', parsedAssignmentId)
-      const submissionsQuery = supabase
-        .from('submissions')
-        .select('id, student_id, file_name, storage_path, submitted_at')
-        .eq('assignment_id', parsedAssignmentId)
-        .order('submitted_at', { ascending: true })
       const [enrollmentsResult, gradesResult, submissionsResult] = await Promise.all([
-        selectedStudentId === null
-          ? enrollmentsQuery
-          : enrollmentsQuery.eq('student_id', selectedStudentId),
-        selectedStudentId === null
-          ? gradesQuery
-          : gradesQuery.eq('student_id', selectedStudentId),
-        selectedStudentId === null
-          ? submissionsQuery
-          : submissionsQuery.eq('student_id', selectedStudentId),
+        fetchAll<EnrollmentRow>((from, to) => {
+          const query = supabase
+            .from('enrollments')
+            .select('student_id, students!inner(id, first_name, last_name)')
+            .eq('course_id', parsedCourseId)
+          return (selectedStudentId === null ? query : query.eq('student_id', selectedStudentId))
+            .order('student_id')
+            .range(from, to)
+        }),
+        fetchAll<Grade>((from, to) => {
+          const query = supabase
+            .from('grades')
+            .select('student_id, score')
+            .eq('assignment_id', parsedAssignmentId)
+          return (selectedStudentId === null ? query : query.eq('student_id', selectedStudentId))
+            .order('student_id')
+            .range(from, to)
+        }),
+        fetchAll<SubmissionRow>((from, to) => {
+          const query = supabase
+            .from('submissions')
+            .select('id, student_id, file_name, storage_path, submitted_at')
+            .eq('assignment_id', parsedAssignmentId)
+          return (selectedStudentId === null ? query : query.eq('student_id', selectedStudentId))
+            .order('submitted_at', { ascending: true })
+            .order('id')
+            .range(from, to)
+        }),
       ])
 
       if (cancelled) return
@@ -185,7 +193,7 @@ export default function CourseAssignmentGradePage() {
         return
       }
 
-      const enrollmentRows = (enrollmentsResult.data ?? []) as EnrollmentRow[]
+      const enrollmentRows = enrollmentsResult.data
       const enrolledStudents = enrollmentRows
         .flatMap((row) => row.students)
         .sort((a, b) => getStudentName(a).localeCompare(getStudentName(b)))
@@ -196,8 +204,8 @@ export default function CourseAssignmentGradePage() {
         return
       }
 
-      const gradeRows = (gradesResult.data ?? []) as Grade[]
-      const submissionRows = (submissionsResult.data ?? []) as SubmissionRow[]
+      const gradeRows = gradesResult.data
+      const submissionRows = submissionsResult.data
       const scores: Record<number, number> = {}
 
       for (const grade of gradeRows) {
@@ -219,21 +227,30 @@ export default function CourseAssignmentGradePage() {
       if (submissionsResult.error) {
         setSubmissionError(`Could not load submissions: ${submissionsResult.error.message}`)
       } else {
-        const downloads = await Promise.all(
-          submissionRows
-            .filter((submission) => submission.storage_path && submission.file_name)
-            .map(async (submission) => {
-              const { data, error } = await supabase.storage
-                .from(SUBMISSIONS_BUCKET)
-                .createSignedUrl(submission.storage_path!, 600, { download: submission.file_name! })
-
-              return {
-                submission,
-                signedUrl: data?.signedUrl ?? null,
-                error: error?.message ?? null,
-              }
-            }),
+        const downloadable = submissionRows.filter(
+          (submission) => submission.storage_path && submission.file_name,
         )
+        // One signed URL per file would be a request each; sign them in batches.
+        const downloads: {
+          submission: SubmissionRow
+          signedUrl: string | null
+          error: string | null
+        }[] = []
+        for (let i = 0; i < downloadable.length; i += SIGN_BATCH_SIZE) {
+          const batch = downloadable.slice(i, i + SIGN_BATCH_SIZE)
+          const { data, error } = await supabase.storage
+            .from(SUBMISSIONS_BUCKET)
+            .createSignedUrls(batch.map((submission) => submission.storage_path!), 600, { download: true })
+
+          batch.forEach((submission, index) => {
+            const signed = data?.[index]
+            downloads.push({
+              submission,
+              signedUrl: signed?.signedUrl ?? null,
+              error: error?.message ?? signed?.error ?? null,
+            })
+          })
+        }
 
         if (cancelled) return
 

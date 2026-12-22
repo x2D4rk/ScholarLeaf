@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useOutletContext } from 'react-router'
 import { useSupabase } from '../hooks/useSupabase'
+import { fetchAll } from '../utils/fetchAll'
 import RemoveStudentModal from '../components/RemoveStudentModal'
 import StudentOverviewDialog from '../components/StudentOverviewDialog'
 import {
@@ -36,6 +37,7 @@ export default function CourseStudentsPage() {
   const [actionError, setActionError] = useState<string | null>(null)
   const [removeError, setRemoveError] = useState<string | null>(null)
   const [selectedStudentId, setSelectedStudentId] = useState('')
+  const [addQuery, setAddQuery] = useState('')
   const [addingStudent, setAddingStudent] = useState(false)
   const [removingStudentId, setRemovingStudentId] = useState<number | null>(null)
   const [studentToRemove, setStudentToRemove] = useState<Student | null>(null)
@@ -64,19 +66,17 @@ export default function CourseStudentsPage() {
       setLoading(true)
       setErrorMessage(null)
       setStudents([])
-      setAvailableStudents([])
       setCurrentGrades(new Map())
 
-      const [enrollmentsResult, studentsResult, assignmentsResult] = await Promise.all([
-        supabase
-          .from('enrollments')
-          .select('student_id')
-          .eq('course_id', courseId),
-        supabase
-          .from('students')
-          .select('id, first_name, last_name')
-          .order('first_name')
-          .order('last_name'),
+      const [enrollmentsResult, assignmentsResult] = await Promise.all([
+        fetchAll<{ student_id: number; students: Student | Student[] }>((from, to) =>
+          supabase
+            .from('enrollments')
+            .select('student_id, students!inner(id, first_name, last_name)')
+            .eq('course_id', courseId)
+            .order('student_id')
+            .range(from, to),
+        ),
         supabase
           .from('assignments')
           .select('id, max_grade')
@@ -87,7 +87,6 @@ export default function CourseStudentsPage() {
 
       const initialErrors = [
         enrollmentsResult.error && `enrollments: ${enrollmentsResult.error.message}`,
-        studentsResult.error && `students: ${studentsResult.error.message}`,
         assignmentsResult.error && `assignments: ${assignmentsResult.error.message}`,
       ].filter((message): message is string => Boolean(message))
 
@@ -97,17 +96,23 @@ export default function CourseStudentsPage() {
         return
       }
 
-      const studentIds = (enrollmentsResult.data ?? []).map(({ student_id }) => student_id)
-      const enrolledStudentIds = new Set(studentIds)
-      const allStudents = studentsResult.data ?? []
+      const enrolledStudents = enrollmentsResult.data
+        .flatMap((row) => row.students)
+        .sort((a, b) => getStudentName(a).localeCompare(getStudentName(b)))
       const assignments = (assignmentsResult.data ?? []) as AssignmentMaximum[]
       let grades: StudentAssignmentGrade[] = []
 
       if (assignments.length > 0) {
-        const { data, error } = await supabase
-          .from('grades')
-          .select('student_id, assignment_id, score')
-          .in('assignment_id', assignments.map(({ id }) => id))
+        const assignmentIds = assignments.map(({ id }) => id)
+        const { data, error } = await fetchAll<StudentAssignmentGrade>((from, to) =>
+          supabase
+            .from('grades')
+            .select('student_id, assignment_id, score')
+            .in('assignment_id', assignmentIds)
+            .order('student_id')
+            .order('assignment_id')
+            .range(from, to),
+        )
 
         if (cancelled) return
 
@@ -117,15 +122,14 @@ export default function CourseStudentsPage() {
           return
         }
 
-        grades = (data ?? []) as StudentAssignmentGrade[]
+        grades = data
       }
 
       if (cancelled) return
 
-      setStudents(allStudents.filter((student) => enrolledStudentIds.has(student.id)))
-      setAvailableStudents(allStudents.filter((student) => !enrolledStudentIds.has(student.id)))
+      setStudents(enrolledStudents)
       setCurrentGrades(calculateCurrentGrades(assignments, grades))
-      onStudentsCountChange(studentIds.length)
+      onStudentsCountChange(enrolledStudents.length)
       setLoading(false)
     }
 
@@ -134,6 +138,33 @@ export default function CourseStudentsPage() {
       cancelled = true
     }
   }, [courseId, onStudentsCountChange, supabase])
+
+  // Students are looked up by name instead of listing everyone in the system.
+  useEffect(() => {
+    const term = addQuery.trim()
+    if (!addStudentOpen || term.length < 2) return
+
+    let cancelled = false
+    const timer = window.setTimeout(async () => {
+      const { data, error } = await supabase.rpc('search_students', { term })
+
+      if (cancelled) return
+      if (error) {
+        setActionError(`Could not search students: ${error.message}`)
+        return
+      }
+      const enrolledIds = new Set(students.map(({ id }) => id))
+      setAvailableStudents(((data ?? []) as Student[]).filter(({ id }) => !enrolledIds.has(id)))
+    }, 250)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [addQuery, addStudentOpen, students, supabase])
+
+  const searchActive = addStudentOpen && addQuery.trim().length >= 2
+  const selectableStudents = searchActive ? availableStudents : []
 
   useLayoutEffect(() => {
     if (openMenuStudentId === null) return
@@ -214,7 +245,8 @@ export default function CourseStudentsPage() {
       getStudentName(a).localeCompare(getStudentName(b)),
     )
     setStudents(updatedStudents)
-    setAvailableStudents((current) => current.filter((item) => item.id !== student.id))
+    setAvailableStudents([])
+    setAddQuery('')
     setSelectedStudentId('')
     setAddStudentOpen(false)
     onStudentsCountChange(updatedStudents.length)
@@ -253,9 +285,6 @@ export default function CourseStudentsPage() {
 
     const updatedStudents = students.filter((item) => item.id !== student.id)
     setStudents(updatedStudents)
-    setAvailableStudents((current) =>
-      [...current, student].sort((a, b) => getStudentName(a).localeCompare(getStudentName(b))),
-    )
     onStudentsCountChange(updatedStudents.length)
     setRemovingStudentId(null)
     setStudentToRemove(null)
@@ -291,16 +320,27 @@ export default function CourseStudentsPage() {
             </button>
             {addStudentOpen && (
               <div id="course-student-add" className="course-student-add">
-                <label htmlFor="course-student-select">Add an existing student</label>
+                <label htmlFor="course-student-lookup">Add an existing student</label>
+                <input
+                  id="course-student-lookup"
+                  type="search"
+                  placeholder="Search by name (2+ letters)"
+                  value={addQuery}
+                  onChange={(event) => {
+                    setAddQuery(event.target.value)
+                    setSelectedStudentId('')
+                  }}
+                  disabled={addingStudent}
+                />
                 <div className="course-student-add-controls">
                   <select
                     id="course-student-select"
                     value={selectedStudentId}
                     onChange={(event) => setSelectedStudentId(event.target.value)}
-                    disabled={addingStudent || availableStudents.length === 0}
+                    disabled={addingStudent || selectableStudents.length === 0}
                   >
                     <option value="">Select a student</option>
-                    {availableStudents.map((student) => (
+                    {selectableStudents.map((student) => (
                       <option key={student.id} value={student.id}>
                         {getStudentName(student)}
                       </option>
@@ -314,8 +354,8 @@ export default function CourseStudentsPage() {
                     {addingStudent ? 'Adding...' : 'Add student'}
                   </button>
                 </div>
-                {availableStudents.length === 0 && (
-                  <p className="course-student-add-note">No other students are available to add.</p>
+                {addQuery.trim().length >= 2 && selectableStudents.length === 0 && (
+                  <p className="course-student-add-note">No matching students are available to add.</p>
                 )}
               </div>
             )}

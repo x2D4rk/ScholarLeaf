@@ -33,6 +33,12 @@ export default function CoursePage({ onCourseNameChange }: CoursePageProps) {
     const onStudentsCountChange = useCallback((count: number) => {
         setSectionCounts((current) => ({ ...current, students: count }))
     }, [])
+    const onAssignmentsCountChange = useCallback((change: number) => {
+        setSectionCounts((current) => ({
+            ...current,
+            assignments: current.assignments === null ? null : current.assignments + change,
+        }))
+    }, [])
 
     useEffect(() => {
         onCourseNameChange(course?.name ?? null)
@@ -128,6 +134,12 @@ export default function CoursePage({ onCourseNameChange }: CoursePageProps) {
                     <nav className="course-sidebar-nav" aria-label="Course sections">
                         <ul>
                             <li>
+                                <NavLink to="discussions">
+                                    <span>Discussions</span>
+                                    <span className="course-sidebar-count">0</span>
+                                </NavLink>
+                            </li>
+                            <li>
                                 <NavLink to="assignments">
                                     <span>Assignments</span>
                                     <span className="course-sidebar-count">
@@ -143,12 +155,6 @@ export default function CoursePage({ onCourseNameChange }: CoursePageProps) {
                                     </span>
                                 </NavLink>
                             </li>
-                            <li>
-                                <NavLink to="discussions">
-                                    <span>Discussions</span>
-                                    <span className="course-sidebar-count">0</span>
-                                </NavLink>
-                            </li>
                         </ul>
                     </nav>
                     {sectionCountError && (
@@ -159,7 +165,7 @@ export default function CoursePage({ onCourseNameChange }: CoursePageProps) {
                 </aside>
                 <section className="course-section">
                     <div className="course-page-content">
-                        <Outlet context={{ ...course, onStudentsCountChange }} />
+                        <Outlet context={{ ...course, onStudentsCountChange, onAssignmentsCountChange }} />
                     </div>
                 </section>
             </div>

@@ -61,7 +61,7 @@
 .course-student-add button {
   min-height: 2.5rem;
   padding: 0.55rem 1.1rem;
-  color: #fff;
+  color: var(--on-primary);
   background: var(--primary);
   border: 1px solid var(--primary);
   border-radius: 6px;
@@ -966,7 +966,7 @@ main {
 
 .course-assignment-submission-downloads a:hover,
 .course-assignment-submission-downloads a:focus-visible {
-  color: #fff;
+  color: var(--on-primary);
   background: var(--primary);
   border-color: var(--primary);
 }
@@ -1112,14 +1112,14 @@ main {
 .course-assignment-student:hover,
 .course-assignment-student:focus-visible {
   z-index: 5;
-  color: #fff;
+  color: var(--on-primary);
   background: var(--primary);
   border-color: var(--primary);
   outline: none;
 }
 
 .course-assignment-student.is-graded {
-  color: #fff;
+  color: var(--on-primary);
   background: var(--primary);
   border-color: var(--primary);
 }
@@ -1217,7 +1217,8 @@ main {
 }
 
 .course-assignment-legend-mark.is-not-submitted {
-  background: #3b4148;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
 }
 
 .course-assignment-roster-error {
@@ -1860,11 +1861,12 @@ main {
   display: block;
   width: 2rem;
   height: 2rem;
+  color: var(--primary);
 }
 
 @media (prefers-color-scheme: dark) {
   .site-nav-logo {
-    filter: brightness(0) invert(1);
+    color: var(--link);
   }
 }
 

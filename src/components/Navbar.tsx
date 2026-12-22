@@ -2,7 +2,7 @@ import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/react";
 import EnsureTeacher from "./EnsureTeacher";
 import EnsureStudent from "./EnsureStudent";
 import { Link } from "react-router";
-import StudentManager from "../assets/StudentManager.svg"
+import Logo from "./Logo"
 
 type NavbarProps = {
     courseName: string | null
@@ -14,7 +14,7 @@ export default function NavBar({ courseName }: NavbarProps) {
             <ul>
                 <li>
                     <Link className="site-nav-brand" to="/">
-                        <img className="site-nav-logo" src={StudentManager} alt="" />
+                        <Logo className="site-nav-logo" />
                         <span>StudentManager</span>
                     </Link>
                 </li>

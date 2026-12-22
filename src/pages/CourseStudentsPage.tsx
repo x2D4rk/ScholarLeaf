@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useOutletContext } from 'react-router'
 import { useSupabase } from '../hooks/useSupabase'
 import RemoveStudentModal from '../components/RemoveStudentModal'
+import StudentOverviewDialog from '../components/StudentOverviewDialog'
 import {
   calculateCurrentGrades,
   type AssignmentMaximum,
@@ -38,6 +39,7 @@ export default function CourseStudentsPage() {
   const [addingStudent, setAddingStudent] = useState(false)
   const [removingStudentId, setRemovingStudentId] = useState<number | null>(null)
   const [studentToRemove, setStudentToRemove] = useState<Student | null>(null)
+  const [studentToView, setStudentToView] = useState<Student | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [nameSortDirection, setNameSortDirection] = useState<'ascending' | 'descending'>('ascending')
   const [addStudentOpen, setAddStudentOpen] = useState(false)
@@ -370,14 +372,27 @@ export default function CourseStudentsPage() {
                 const currentGrade = currentGrades.get(student.id)
 
                 return (
-                  <tr key={student.id}>
+                  <tr
+                    key={student.id}
+                    className="course-student-row"
+                    onClick={(event) => {
+                      if (event.target instanceof Element && event.target.closest('button')) return
+                      setStudentToView(student)
+                    }}
+                  >
                     <td>
-                      <div className="course-student-name">
+                      <button
+                        type="button"
+                        className="course-student-overview-trigger"
+                        aria-haspopup="dialog"
+                        aria-label={`View overview for ${studentName}`}
+                        onClick={() => setStudentToView(student)}
+                      >
                         <span className="course-student-avatar" aria-hidden="true">
                           {getStudentInitials(student)}
                         </span>
                         <span>{studentName}</span>
-                      </div>
+                      </button>
                     </td>
                     <td className="course-student-placeholder">—</td>
                     <td className={currentGrade === undefined ? 'course-student-placeholder' : undefined}>
@@ -441,6 +456,14 @@ export default function CourseStudentsPage() {
           isRemoving={removingStudentId === studentToRemove.id}
           onCancel={() => setStudentToRemove(null)}
           onConfirm={() => void confirmRemoveStudent()}
+        />
+      )}
+      {studentToView && (
+        <StudentOverviewDialog
+          courseId={course.id}
+          courseName={course.name}
+          student={studentToView}
+          onClose={() => setStudentToView(null)}
         />
       )}
     </>

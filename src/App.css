@@ -689,6 +689,16 @@ main {
   gap: 0.65rem;
 }
 
+.course-assignment-submitted-badge {
+  flex: 0 0 auto;
+  padding: 0.2rem 0.5rem;
+  color: #15803d;
+  background: #dcfce7;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
 .course-assignment-details h3 {
   min-width: 0;
   margin: 0;
@@ -1398,6 +1408,28 @@ main {
   background: var(--surface-raised);
 }
 
+.course-student-row {
+  cursor: pointer;
+}
+
+.course-student-overview-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.course-student-overview-trigger:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 3px;
+}
+
 .course-student-name {
   display: flex;
   align-items: center;
@@ -1621,6 +1653,170 @@ main {
   outline-offset: 2px;
 }
 
+.course-student-overview-dialog {
+  width: min(60rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: 1.5rem;
+  color: var(--text-h);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+}
+
+.course-student-overview-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.course-student-overview-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.course-student-overview-header h2 {
+  margin: 0.2rem 0;
+  font-size: 1.5rem;
+}
+
+.course-student-overview-course,
+.course-student-overview-id {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.875rem;
+}
+
+.course-student-overview-header > button {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  color: var(--text-h);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.course-student-overview-header > button:focus-visible,
+.course-student-overview-work a:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+.course-student-overview-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.course-student-overview-summary > div {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.9rem;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.course-student-overview-summary span {
+  color: var(--text);
+  font-size: 0.8rem;
+}
+
+.course-student-overview-summary strong {
+  font-size: 1.25rem;
+}
+
+.course-student-overview-work h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+.course-student-overview-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.course-student-overview-work table {
+  width: 100%;
+  min-width: 48rem;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.course-student-overview-work th,
+.course-student-overview-work td {
+  padding: 0.7rem 0.65rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.course-student-overview-work thead th {
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.course-student-overview-work tbody th {
+  font-weight: 600;
+}
+
+.course-student-overview-work td {
+  font-size: 0.875rem;
+}
+
+.course-student-overview-work td small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--text);
+}
+
+.course-student-overview-work a {
+  color: #60a5fa;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.course-student-overview-status {
+  display: inline-block;
+  padding: 0.2rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.course-student-overview-status.is-graded {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.course-student-overview-status.is-submitted {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.course-student-overview-status.is-missing {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+.course-student-overview-status.is-not-submitted {
+  color: var(--text);
+  background: var(--surface-raised);
+}
+
+.course-student-overview-note {
+  margin: 1rem 0 0;
+  color: var(--text);
+  font-size: 0.8rem;
+}
+
 .work-todo-empty {
   display: flex;
   flex-direction: column;
@@ -1670,6 +1866,14 @@ main {
 @media (max-width: 480px) {
   main {
     width: calc(100% - 2rem);
+  }
+
+  .course-student-overview-dialog {
+    padding: 1rem;
+  }
+
+  .course-student-overview-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .course-list-container {

@@ -7,6 +7,7 @@ import CoursePage from './pages/CoursePage'
 import RequireAuth from './components/RequireAuth'
 import CourseAssignmentsPage from './pages/CourseAssignmentsPage'
 import CourseAssignmentCreatePage from './pages/CourseAssignmentCreatePage'
+import CourseAssignmentGradePage from './pages/CourseAssignmentGradePage'
 import CourseStudentsPage from './pages/CourseStudentsPage'
 import CourseDiscussionsPage from './pages/CourseDiscussionsPage'
 
@@ -25,6 +26,7 @@ function AppRoutes() {
             <Route index element={<Navigate to="discussions" replace />} />
             <Route path="assignments" element={<CourseAssignmentsPage />} />
             <Route path="assignments/new" element={<CourseAssignmentCreatePage />} />
+            <Route path="assignments/:assignmentId/grade" element={<CourseAssignmentGradePage />} />
             <Route path="students" element={<CourseStudentsPage />} />
             <Route path="discussions" element={<CourseDiscussionsPage />} />
           </Route>

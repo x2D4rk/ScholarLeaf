@@ -24,9 +24,25 @@ type Student = {
   last_name: string
 }
 
+type GradeStatus = {
+  student_id: number
+  assignment_id: number
+}
+
 function getDueDateDate(value: string) {
   const [year, month, day] = value.slice(0, 10).split('-').map(Number)
   return new Date(year, month - 1, day)
+}
+
+function isPastDue(value: string | null) {
+  if (!value) return false
+
+  const dueDate = getDueDateDate(value)
+  if (Number.isNaN(dueDate.getTime())) return false
+
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return dueDate < today
 }
 
 function formatDueDate(value: string | null) {
@@ -58,9 +74,12 @@ export default function CourseAssignmentsPage() {
   const supabase = useSupabase()
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [students, setStudents] = useState<Student[]>([])
+  const [gradedStudentIdsByAssignment, setGradedStudentIdsByAssignment] =
+    useState<Map<number, Set<number>>>(() => new Map())
   const [loading, setLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [rosterError, setRosterError] = useState<string | null>(null)
+  const [gradeStatusError, setGradeStatusError] = useState<string | null>(null)
   const [assignmentToDelete, setAssignmentToDelete] = useState<Assignment | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -89,7 +108,10 @@ export default function CourseAssignmentsPage() {
         return
       }
 
-      setAssignments(assignmentsResult.data ?? [])
+      const loadedAssignments = assignmentsResult.data ?? []
+      setAssignments(loadedAssignments)
+      setGradedStudentIdsByAssignment(new Map())
+      setGradeStatusError(null)
 
       if (enrollmentsResult.error) {
         setStudents([])
@@ -121,6 +143,29 @@ export default function CourseAssignmentsPage() {
       } else {
         setStudents(studentData ?? [])
         setRosterError(null)
+
+        if (loadedAssignments.length > 0) {
+          const { data: gradeRows, error: gradesError } = await supabase
+            .from('grades')
+            .select('student_id, assignment_id')
+            .in('assignment_id', loadedAssignments.map(({ id }) => id))
+            .in('student_id', studentIds)
+
+          if (cancelled) return
+
+          if (gradesError) {
+            setGradeStatusError(`Could not load grade statuses: ${gradesError.message}`)
+          } else {
+            const gradedStudentsByAssignment = new Map<number, Set<number>>()
+            for (const grade of (gradeRows ?? []) as GradeStatus[]) {
+              const gradedStudentIds =
+                gradedStudentsByAssignment.get(grade.assignment_id) ?? new Set<number>()
+              gradedStudentIds.add(grade.student_id)
+              gradedStudentsByAssignment.set(grade.assignment_id, gradedStudentIds)
+            }
+            setGradedStudentIdsByAssignment(gradedStudentsByAssignment)
+          }
+        }
       }
       setLoading(false)
     }
@@ -188,10 +233,14 @@ export default function CourseAssignmentsPage() {
       ) : (
         <>
           {rosterError && <p className="course-assignment-roster-error" role="alert">{rosterError}</p>}
+          {gradeStatusError && <p className="course-assignment-roster-error" role="alert">{gradeStatusError}</p>}
           <div className="course-assignment-content">
             <ol className="course-assignment-timeline">
-              {sortedAssignments.map((assignment) => (
-                <li className="course-assignment-timeline-item" key={assignment.id}>
+              {sortedAssignments.map((assignment) => {
+                const pastDue = isPastDue(assignment.due_date)
+
+                return (
+                  <li className="course-assignment-timeline-item" key={assignment.id}>
                   <div className="course-assignment-date">
                     <span>{formatDueDate(assignment.due_date)}</span>
                     <small>{formatDueDateRelative(assignment.due_date)}</small>
@@ -200,6 +249,25 @@ export default function CourseAssignmentsPage() {
                   <div className="course-assignment-details">
                     <div className="course-assignment-title-row">
                       <h3>{assignment.name}</h3>
+                      <Link
+                        to={`/Course/${course.id}/assignments/${assignment.id}/grade`}
+                        className="course-assignment-grade-link"
+                        aria-label={`Grade ${assignment.name}`}
+                        title={`Grade ${assignment.name}`}
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="m14 5 5 5" />
+                          <path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z" />
+                        </svg>
+                      </Link>
                       <details
                         className="course-assignment-actions"
                         onToggle={(event) => {
@@ -257,25 +325,28 @@ export default function CourseAssignmentsPage() {
                             || `Student ${student.id}`
                           const initials = `${student.first_name.trim().charAt(0)}${student.last_name.trim().charAt(0)}`
                             .toUpperCase() || student.id.toString().slice(-2)
+                          const isGraded =
+                            gradedStudentIdsByAssignment.get(assignment.id)?.has(student.id) ?? false
 
                           return (
-                            <span
-                              className="course-assignment-student"
+                            <Link
+                              to={`/Course/${course.id}/assignments/${assignment.id}/grade?studentId=${student.id}`}
+                              className={`course-assignment-student${pastDue ? ' is-past-due' : ''}${isGraded ? ' is-graded' : ''}`}
                               key={student.id}
-                              aria-label={name}
+                              aria-label={`Grade ${assignment.name} for ${name}`}
+                              title={`Grade ${name}`}
                               data-student-name={name}
-                              role="img"
-                              tabIndex={0}
                             >
                               {initials}
-                            </span>
+                            </Link>
                           )
                         })}
                       </div>
                     )}
                   </div>
-                </li>
-              ))}
+                  </li>
+                )
+              })}
             </ol>
             <aside className="course-assignment-legend-panel" aria-label="Student icon legend">
               <h3>Student status</h3>

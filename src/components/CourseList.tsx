@@ -10,6 +10,7 @@ type Course = {
   id: number
   teacher_id: string
   name: string
+  course_code: string | null
 }
 
 export default function CourseList() {
@@ -35,7 +36,7 @@ export default function CourseList() {
       if (isStaffRole(signedInUser.publicMetadata.role)) {
         const { data, error } = await supabase
           .from('courses')
-          .select('id, teacher_id, name')
+          .select('id, teacher_id, name, course_code')
           .eq('teacher_id', signedInUser.id)
           .order('name')
 
@@ -82,7 +83,7 @@ export default function CourseList() {
 
       const { data, error } = await supabase
         .from('courses')
-        .select('id, teacher_id, name')
+        .select('id, teacher_id, name, course_code')
         .in('id', courseIds)
         .order('name')
 
@@ -106,7 +107,7 @@ export default function CourseList() {
     content = (
       <section className='course-list-container'>
         {courses.map((course) => (
-          <CourseCard key={course.id} id={course.id} name={course.name}/>
+          <CourseCard key={course.id} id={course.id} name={course.name} courseCode={course.course_code}/>
         ))}
       </section>
     )

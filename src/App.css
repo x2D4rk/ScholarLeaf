@@ -352,6 +352,10 @@ main {
   gap: 2rem;
 }
 
+.course-assignment-content.is-student-view {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .course-assignment-create-page {
   width: min(100%, 36rem);
 }
@@ -533,6 +537,40 @@ main {
   display: grid;
 }
 
+.course-assignment-submission-limit {
+  display: grid;
+  margin-top: 0.75rem;
+}
+
+.course-assignment-submission-limit > label,
+.course-assignment-submission-limit-controls > label {
+  color: var(--text-h);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.course-assignment-submission-limit-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.course-assignment-submission-limit-controls > input {
+  width: 8rem;
+}
+
+.course-assignment-submission-limit-controls > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.course-assignment-create-form .course-assignment-submission-limit-controls input[type="checkbox"] {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+}
+
 .course-assignment-publish-note {
   margin: 0.75rem 0;
   color: var(--text);
@@ -658,6 +696,296 @@ main {
   font-size: 1.2rem;
   font-weight: 600;
   line-height: 1.35;
+}
+
+.course-assignment-title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.course-assignment-title-link:hover,
+.course-assignment-title-link:focus-visible {
+  color: #315ebd;
+  text-decoration: underline;
+}
+
+.course-assignment-title-link:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 3px;
+}
+
+.course-assignment-submission-page {
+  width: min(100%, 34rem);
+  margin: 0 auto;
+  padding: 1rem 0 2rem;
+}
+
+.course-assignment-submission-page .course-assignment-breadcrumb {
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+}
+
+.course-assignment-submission-page > h2 {
+  margin: 0 0 0.5rem;
+  color: var(--text-h);
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.course-assignment-submission-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text);
+  font-size: 0.875rem;
+}
+
+.course-assignment-submission-meta > span:first-child {
+  color: var(--text-h);
+}
+
+.course-assignment-submission-divider {
+  margin: 1.25rem 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.course-assignment-submission-instructions h3,
+.course-assignment-submission-form > h3 {
+  margin: 0 0 0.5rem;
+  color: var(--text-h);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.course-assignment-submission-instructions p {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.course-assignment-submission-form {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+}
+
+.course-assignment-submission-dropzone {
+  display: grid;
+  min-height: 5.5rem;
+  align-content: center;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 0.85rem;
+  color: var(--text);
+  border: 1px dashed var(--border);
+  border-radius: 5px;
+  text-align: center;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.course-assignment-submission-dropzone.is-dragging {
+  background: var(--surface-raised);
+  border-color: #3b82f6;
+}
+
+.course-assignment-submission-dropzone.is-disabled {
+  opacity: 0.65;
+}
+
+.course-assignment-submission-dropzone p {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.course-assignment-submission-dropzone small {
+  color: var(--text);
+  font-size: 0.75rem;
+}
+
+.course-assignment-submission-file-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.25rem 0 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.course-assignment-submission-file-details {
+  display: grid;
+  min-width: 0;
+  gap: 0.2rem;
+}
+
+.course-assignment-submission-file-details > span {
+  overflow-wrap: anywhere;
+  color: var(--text-h);
+  font-size: 0.9rem;
+}
+
+.course-assignment-submission-file-details > small {
+  color: var(--text);
+  font-size: 0.75rem;
+}
+
+.course-assignment-submission-remove {
+  flex: 0 0 auto;
+  padding: 0.4rem 0 0.4rem 0.5rem;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.course-assignment-submission-remove:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.course-assignment-submission-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.course-assignment-submission-browse {
+  padding: 0;
+  color: #60a5fa;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.course-assignment-submission-browse:disabled {
+  cursor: not-allowed;
+}
+
+.course-assignment-submission-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.course-assignment-submission-actions button {
+  min-height: 2.5rem;
+  padding: 0.55rem 1rem;
+  color: #fff;
+  background: #315ebd;
+  border: 0;
+  border-radius: 5px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.course-assignment-submission-actions button:disabled {
+  color: #87919a;
+  background: #222c35;
+  cursor: not-allowed;
+}
+
+.course-assignment-submission-actions span {
+  color: var(--text);
+  font-size: 0.8rem;
+}
+
+.course-assignment-submission-form :focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+.course-assignment-submission-error,
+.course-assignment-submission-success {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.course-assignment-submission-error {
+  color: #b91c1c;
+}
+
+.course-assignment-submission-success {
+  color: #15803d;
+}
+
+.course-assignment-submission-history {
+  margin-top: 1.25rem;
+}
+
+.course-assignment-submission-history h3 {
+  margin-bottom: 0.65rem;
+  color: var(--text-h);
+  font-size: 1rem;
+}
+
+.course-assignment-submission-history ol {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding-left: 1rem;
+  color: var(--text);
+  font-size: 0.875rem;
+}
+
+.course-assignment-submission-history li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+}
+
+.course-assignment-submission-downloads {
+  display: flex;
+  align-items: center;
+  width: min(100%, 12rem);
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  overflow-x: auto;
+}
+
+.course-assignment-submission-downloads a {
+  display: block;
+  flex: 0 0 auto;
+  max-width: 10rem;
+  overflow: hidden;
+  padding: 0.2rem 0.35rem;
+  color: #315ebd;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.75rem;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.course-assignment-submission-downloads a:hover,
+.course-assignment-submission-downloads a:focus-visible {
+  color: #fff;
+  background: #315ebd;
+  border-color: #315ebd;
+}
+
+.course-assignment-submission-downloads a:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
 }
 
 .course-assignment-actions {
@@ -808,9 +1136,17 @@ main {
   border-color: #315ebd;
 }
 
-.course-assignment-student.is-past-due:not(.is-graded),
-.course-assignment-student.is-past-due:not(.is-graded):hover,
-.course-assignment-student.is-past-due:not(.is-graded):focus-visible {
+.course-assignment-student.is-submitted,
+.course-assignment-student.is-submitted:hover,
+.course-assignment-student.is-submitted:focus-visible {
+  color: #fff;
+  background: #E6A23C;
+  border-color: #E6A23C;
+}
+
+.course-assignment-student.is-past-due:not(.is-graded):not(.is-submitted),
+.course-assignment-student.is-past-due:not(.is-graded):not(.is-submitted):hover,
+.course-assignment-student.is-past-due:not(.is-graded):not(.is-submitted):focus-visible {
   border-color: #dc2626;
 }
 

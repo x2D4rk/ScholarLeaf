@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
-import { useUser } from '@clerk/react' // change to '@clerk/clerk-react' if that is what you have installed
+import { useUser } from '@clerk/react'
 import { useSupabase } from '../hooks/useSupabase'
 import CourseCard from './CourseCard'
+import { ensureStudentRow } from '../utils/ensureStudentRow'
+import { isStaffRole, isStudentRole } from '../utils/roles'
 
 // Describes one row of the courses table
 type Course = {
@@ -22,28 +24,78 @@ export default function CourseList() {
     // Wait until Clerk has loaded and someone is signed in
     if (!isLoaded || !isSignedIn || !user) return
 
-    const teacherId = user.id
+    let cancelled = false
+    const signedInUser = user
 
     async function loadCourses() {
       setLoading(true)
+      setErrorMessage(null)
+      setCourses([])
+
+      if (isStaffRole(signedInUser.publicMetadata.role)) {
+        const { data, error } = await supabase
+          .from('courses')
+          .select('id, teacher_id, name')
+          .eq('teacher_id', signedInUser.id)
+          .order('name')
+
+        if (cancelled) return
+        if (error) setErrorMessage(error.message)
+        else setCourses(data ?? [])
+        setLoading(false)
+        return
+      }
+
+      if (!isStudentRole(signedInUser.publicMetadata.role)) {
+        if (!cancelled) {
+          setErrorMessage('This account does not have a supported role.')
+          setLoading(false)
+        }
+        return
+      }
+
+      const studentResult = await ensureStudentRow(supabase, signedInUser)
+      if (cancelled) return
+      if (studentResult.error) {
+        setErrorMessage(studentResult.error)
+        setLoading(false)
+        return
+      }
+
+      const { data: enrollments, error: enrollmentError } = await supabase
+        .from('enrollments')
+        .select('course_id')
+        .eq('student_id', studentResult.studentId)
+
+      if (cancelled) return
+      if (enrollmentError) {
+        setErrorMessage(enrollmentError.message)
+        setLoading(false)
+        return
+      }
+
+      const courseIds = [...new Set((enrollments ?? []).map(({ course_id }) => course_id))]
+      if (courseIds.length === 0) {
+        setLoading(false)
+        return
+      }
 
       const { data, error } = await supabase
         .from('courses')
         .select('id, teacher_id, name')
-        .eq('teacher_id', teacherId)
+        .in('id', courseIds)
         .order('name')
 
-      if (error) {
-        setErrorMessage(error.message)
-      } else {
-        setErrorMessage(null)
-        setCourses(data ?? [])
-      }
-
+      if (cancelled) return
+      if (error) setErrorMessage(error.message)
+      else setCourses(data ?? [])
       setLoading(false)
     }
 
-    loadCourses()
+    void loadCourses()
+    return () => {
+      cancelled = true
+    }
   }, [isLoaded, isSignedIn, user, supabase])
 
   if (loading) return <p>Loading courses...</p>

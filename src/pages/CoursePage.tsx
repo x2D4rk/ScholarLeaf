@@ -2,11 +2,14 @@ import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useParams } from 'react-router'
 import { useUser } from '@clerk/react'
 import { useSupabase } from '../hooks/useSupabase'
+import { ensureStudentRow } from '../utils/ensureStudentRow'
+import { isStaffRole, isStudentRole } from '../utils/roles'
 
 type Course = {
     id: number
     teacher_id: string
     name: string
+    isStaff: boolean
 }
 
 type SectionCounts = {
@@ -22,6 +25,7 @@ export default function CoursePage({ onCourseNameChange }: CoursePageProps) {
     const { courseId } = useParams()
     const { isLoaded, isSignedIn, user } = useUser()
     const supabase = useSupabase()
+    const isStaff = isStaffRole(user?.publicMetadata.role)
     const [course, setCourse] = useState<Course | null>(null)
     const [loading, setLoading] = useState(true)
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -49,30 +53,40 @@ export default function CoursePage({ onCourseNameChange }: CoursePageProps) {
         if (!isLoaded || !isSignedIn || !user) return
 
         let cancelled = false
-        const teacherId = user.id
+        const signedInUser = user
+        const accountRole = signedInUser.publicMetadata.role
+        const staffAccount = isStaffRole(accountRole)
 
         async function loadSectionCounts(courseId: number) {
-            const [assignmentsResult, enrollmentsResult] = await Promise.all([
-                supabase
-                    .from('assignments')
-                    .select('id', { count: 'exact', head: true })
-                    .eq('course_id', courseId),
-                supabase
+            const assignmentsQuery = supabase
+                .from('assignments')
+                .select('id', { count: 'exact', head: true })
+                .eq('course_id', courseId)
+            const enrollmentsQuery = staffAccount
+                ? supabase
                     .from('enrollments')
                     .select('student_id', { count: 'exact', head: true })
-                    .eq('course_id', courseId),
+                    .eq('course_id', courseId)
+                : null
+            const [assignmentsResult, enrollmentsResult] = await Promise.all([
+                assignmentsQuery,
+                enrollmentsQuery,
             ])
 
             if (cancelled) return
 
             setSectionCounts({
                 assignments: assignmentsResult.error ? null : assignmentsResult.count ?? 0,
-                students: enrollmentsResult.error ? null : enrollmentsResult.count ?? 0,
+                students: !staffAccount
+                    ? null
+                    : enrollmentsResult?.error
+                        ? null
+                        : enrollmentsResult?.count ?? 0,
             })
 
             const countErrors = [
                 assignmentsResult.error?.message,
-                enrollmentsResult.error?.message,
+                enrollmentsResult?.error?.message,
             ].filter((message): message is string => Boolean(message))
             setSectionCountError(
                 countErrors.length > 0
@@ -92,16 +106,51 @@ export default function CoursePage({ onCourseNameChange }: CoursePageProps) {
                 return
             }
 
+            if (!staffAccount && !isStudentRole(accountRole)) {
+                setErrorMessage('This account does not have a supported role.')
+                setLoading(false)
+                return
+            }
+
             setLoading(true)
             setErrorMessage(null)
             setCourse(null)
 
-            const { data, error } = await supabase
+            if (!staffAccount) {
+                const studentResult = await ensureStudentRow(supabase, signedInUser)
+                if (cancelled) return
+                if (studentResult.error) {
+                    setErrorMessage(studentResult.error)
+                    setLoading(false)
+                    return
+                }
+
+                const { data: enrollment, error: enrollmentError } = await supabase
+                    .from('enrollments')
+                    .select('course_id')
+                    .eq('course_id', Number(courseId))
+                    .eq('student_id', studentResult.studentId)
+                    .maybeSingle()
+
+                if (cancelled) return
+                if (enrollmentError) {
+                    setErrorMessage(enrollmentError.message)
+                    setLoading(false)
+                    return
+                }
+                if (!enrollment) {
+                    setLoading(false)
+                    return
+                }
+            }
+
+            const courseQuery = supabase
                 .from('courses')
                 .select('id, teacher_id, name')
                 .eq('id', Number(courseId))
-                .eq('teacher_id', teacherId)
-                .maybeSingle()
+            const { data, error } = staffAccount
+                ? await courseQuery.eq('teacher_id', signedInUser.id).maybeSingle()
+                : await courseQuery.maybeSingle()
 
             if (cancelled) return
 
@@ -111,7 +160,7 @@ export default function CoursePage({ onCourseNameChange }: CoursePageProps) {
                 return
             }
 
-            setCourse(data)
+            setCourse(data ? { ...data, isStaff: staffAccount } : null)
             setLoading(false)
             if (data) await loadSectionCounts(data.id)
         }
@@ -121,7 +170,7 @@ export default function CoursePage({ onCourseNameChange }: CoursePageProps) {
         return () => {
             cancelled = true
         }
-    }, [courseId, isLoaded, isSignedIn, user, supabase])
+    }, [courseId, isLoaded, isSignedIn, user, isStaff, supabase])
 
     if (loading) return <p>Loading course...</p>
     if (errorMessage) return <p>Could not load course: {errorMessage}</p>
@@ -147,14 +196,16 @@ export default function CoursePage({ onCourseNameChange }: CoursePageProps) {
                                     </span>
                                 </NavLink>
                             </li>
-                            <li>
-                                <NavLink to="students">
-                                    <span>Students</span>
-                                    <span className="course-sidebar-count">
-                                        {sectionCounts.students ?? '—'}
-                                    </span>
-                                </NavLink>
-                            </li>
+                            {isStaff && (
+                                <li>
+                                    <NavLink to="students">
+                                        <span>Students</span>
+                                        <span className="course-sidebar-count">
+                                            {sectionCounts.students ?? '—'}
+                                        </span>
+                                    </NavLink>
+                                </li>
+                            )}
                         </ul>
                     </nav>
                     {sectionCountError && (

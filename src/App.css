@@ -58,7 +58,8 @@
 .course-assignment-create-actions button,
 .course-assignment-submission-actions button,
 .course-student-add-trigger,
-.course-student-add button {
+.course-student-add button,
+.course-discussions-form button {
   min-height: 2.5rem;
   padding: 0.55rem 1.1rem;
   color: var(--on-primary);
@@ -343,6 +344,192 @@ main {
   color: var(--text-h);
   font-size: 1.5rem;
   font-weight: 600;
+}
+
+.course-discussions {
+  width: min(100%, 48rem);
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.course-discussions-content {
+  display: flex;
+  min-height: clamp(12rem, 32svh, 18rem);
+  flex-direction: column;
+  justify-content: center;
+}
+
+.course-discussions-status {
+  text-align: center;
+}
+
+.course-discussions-list {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.course-discussions-date {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+  color: var(--text);
+  font-size: 0.7rem;
+}
+
+.course-discussions-date::before,
+.course-discussions-date::after {
+  height: 1px;
+  flex: 1;
+  background: var(--border);
+  content: "";
+}
+
+.course-discussions-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.course-discussions-message.is-own {
+  flex-direction: row-reverse;
+}
+
+.course-discussions-message.is-grouped {
+  margin-top: 0.15rem;
+  padding-left: 2.25rem;
+}
+
+.course-discussions-message.is-own.is-grouped {
+  padding-right: 2.25rem;
+  padding-left: 0;
+}
+
+.course-discussions-avatar {
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: 0 0 1.75rem;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+
+.course-discussions-avatar.color-0 { background: #576fb1; }
+.course-discussions-avatar.color-1 { background: #a45b83; }
+.course-discussions-avatar.color-2 { background: #987440; }
+.course-discussions-avatar.color-3 { background: #7463a0; }
+.course-discussions-avatar.color-4 { background: #4b8085; }
+.course-discussions-message.is-own .course-discussions-avatar { background: var(--primary); }
+
+.course-discussions-bubble-wrap {
+  min-width: 0;
+  max-width: min(80%, 34rem);
+}
+
+.course-discussions-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 0.15rem;
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+
+.course-discussions-meta strong {
+  font-weight: 600;
+}
+
+.course-discussions-message.is-own .course-discussions-meta {
+  justify-content: flex-end;
+}
+
+.course-discussions-bubble {
+  width: fit-content;
+  margin: 0;
+  padding: 0.4rem 0.7rem;
+  border-radius: 0.9rem;
+  color: var(--text-h);
+  background: var(--surface-raised);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.course-discussions-message.is-own .course-discussions-bubble {
+  margin-left: auto;
+  color: var(--on-primary);
+  background: var(--primary);
+}
+
+.course-discussions-form {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.course-discussions-compose {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  background: var(--surface);
+}
+
+.course-discussions-compose:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.course-discussions-form textarea {
+  min-width: 0;
+  max-height: 10rem;
+  flex: 1;
+  padding: 0.5rem 0.7rem;
+  border: 0;
+  outline: 0;
+  color: var(--text-h);
+  background: transparent;
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.course-discussions-form button[type="submit"] {
+  min-height: 2rem;
+  padding: 0.45rem 1rem;
+  border-radius: 1.2rem;
+}
+
+.course-discussions-form button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.course-discussions-hint {
+  margin: 0.4rem 0 0;
+  color: var(--text);
+  font-size: 0.65rem;
+  text-align: center;
+}
+
+.course-discussions-error {
+  color: var(--danger);
+}
+
+.course-discussions .is-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .course-assignments-page {
@@ -1855,6 +2042,7 @@ main {
   .course-section {
     padding: 1rem;
   }
+
 }
 
 .site-nav-logo {

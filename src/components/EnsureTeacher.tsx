@@ -10,13 +10,14 @@ export default function EnsureTeacher() {
 
   useEffect(() => {
     // Wait until Clerk has finished loading and someone is signed in
-    if (!isLoaded || !isSignedIn || !user) return
+    if (!isLoaded || !isSignedIn || !user || user.publicMetadata.role !== 'teacher') return
+    const teacher = user
 
     async function ensureTeacher() {
       const { error } = await supabase.from('teachers').upsert(
         {
-          id: user!.id, // the Clerk user id
-          name: user!.fullName || user!.firstName || 'Teacher',
+          id: teacher.id, // the Clerk user id
+          name: teacher.fullName || teacher.firstName || 'Teacher',
         },
         // If a row with this id already exists, do nothing
         { onConflict: 'id', ignoreDuplicates: true }

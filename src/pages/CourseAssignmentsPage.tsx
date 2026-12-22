@@ -7,6 +7,7 @@ type Course = {
   id: number
   teacher_id: string
   name: string
+  isStaff: boolean
   onAssignmentsCountChange: (change: number) => void
 }
 
@@ -88,17 +89,16 @@ export default function CourseAssignmentsPage() {
     let cancelled = false
 
     async function loadAssignments() {
-      const [assignmentsResult, enrollmentsResult] = await Promise.all([
-        supabase
-          .from('assignments')
-          .select('id, name, description, max_grade, due_date')
-          .eq('course_id', course.id)
-          .order('due_date', { ascending: true, nullsFirst: false }),
-        supabase
-          .from('enrollments')
-          .select('student_id')
-          .eq('course_id', course.id),
-      ])
+      setLoading(true)
+      setErrorMessage(null)
+      setRosterError(null)
+      setGradeStatusError(null)
+
+      const assignmentsResult = await supabase
+        .from('assignments')
+        .select('id, name, description, max_grade, due_date')
+        .eq('course_id', course.id)
+        .order('due_date', { ascending: true, nullsFirst: false })
 
       if (cancelled) return
 
@@ -111,7 +111,19 @@ export default function CourseAssignmentsPage() {
       const loadedAssignments = assignmentsResult.data ?? []
       setAssignments(loadedAssignments)
       setGradedStudentIdsByAssignment(new Map())
-      setGradeStatusError(null)
+
+      if (!course.isStaff) {
+        setStudents([])
+        setLoading(false)
+        return
+      }
+
+      const enrollmentsResult = await supabase
+        .from('enrollments')
+        .select('student_id')
+        .eq('course_id', course.id)
+
+      if (cancelled) return
 
       if (enrollmentsResult.error) {
         setStudents([])
@@ -174,7 +186,7 @@ export default function CourseAssignmentsPage() {
     return () => {
       cancelled = true
     }
-  }, [course.id, supabase])
+  }, [course.id, course.isStaff, supabase])
 
   const sortedAssignments = [...assignments].sort((a, b) => {
     if (!a.due_date) return b.due_date ? 1 : 0
@@ -219,9 +231,11 @@ export default function CourseAssignmentsPage() {
     <div className="course-assignments-page">
       <header className="course-assignments-header">
         <h2>Assignments</h2>
-        <Link to="new" className="course-assignment-create-trigger">
-          + New assignment
-        </Link>
+        {course.isStaff && (
+          <Link to="new" className="course-assignment-create-trigger">
+            + New assignment
+          </Link>
+        )}
       </header>
 
       {loading ? (
@@ -249,77 +263,79 @@ export default function CourseAssignmentsPage() {
                   <div className="course-assignment-details">
                     <div className="course-assignment-title-row">
                       <h3>{assignment.name}</h3>
-                      <details
-                        className="course-assignment-actions"
-                        onToggle={(event) => {
-                          const currentMenu = event.currentTarget
-                          if (!currentMenu.open) return
+                      {course.isStaff && (
+                        <details
+                          className="course-assignment-actions"
+                          onToggle={(event) => {
+                            const currentMenu = event.currentTarget
+                            if (!currentMenu.open) return
 
-                          currentMenu
-                            .closest('.course-assignment-timeline')
-                            ?.querySelectorAll('details[open]')
-                            .forEach((menu) => {
-                              if (menu !== currentMenu) menu.open = false
-                            })
-                        }}
-                      >
-                        <summary aria-label={`Actions for ${assignment.name}`}>
-                          <span aria-hidden="true">•••</span>
-                        </summary>
-                        <div className="course-assignment-actions-menu">
-                          <Link
-                            to={`/Course/${course.id}/assignments/${assignment.id}/grade`}
-                            className="course-assignment-grade-menu-link"
-                            aria-label={`Grade ${assignment.name}`}
-                          >
-                            <svg
-                              className="course-assignment-grade-menu-icon"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              aria-hidden="true"
+                            currentMenu
+                              .closest('.course-assignment-timeline')
+                              ?.querySelectorAll<HTMLDetailsElement>('details[open]')
+                              .forEach((menu) => {
+                                if (menu !== currentMenu) menu.open = false
+                              })
+                          }}
+                        >
+                          <summary aria-label={`Actions for ${assignment.name}`}>
+                            <span aria-hidden="true">•••</span>
+                          </summary>
+                          <div className="course-assignment-actions-menu">
+                            <Link
+                              to={`/Course/${course.id}/assignments/${assignment.id}/grade`}
+                              className="course-assignment-grade-menu-link"
+                              aria-label={`Grade ${assignment.name}`}
                             >
-                              <path d="m14 5 5 5" />
-                              <path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z" />
-                            </svg>
-                            Grade assignment
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={(event) => {
-                              event.currentTarget.closest('details')?.removeAttribute('open')
-                              setDeleteError(null)
-                              setAssignmentToDelete(assignment)
-                            }}
-                          >
-                            <svg
-                              className="course-assignment-delete-icon"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              aria-hidden="true"
+                              <svg
+                                className="course-assignment-grade-menu-icon"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="m14 5 5 5" />
+                                <path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z" />
+                              </svg>
+                              Grade assignment
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.currentTarget.closest('details')?.removeAttribute('open')
+                                setDeleteError(null)
+                                setAssignmentToDelete(assignment)
+                              }}
                             >
-                              <path d="M4 7h16" />
-                              <path d="M10 11v6M14 11v6" />
-                              <path d="m6 7 1 13h10l1-13" />
-                              <path d="M9 7V4h6v3" />
-                            </svg>
-                            Delete assignment
-                          </button>
-                        </div>
-                      </details>
+                              <svg
+                                className="course-assignment-delete-icon"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="M4 7h16" />
+                                <path d="M10 11v6M14 11v6" />
+                                <path d="m6 7 1 13h10l1-13" />
+                                <path d="M9 7V4h6v3" />
+                              </svg>
+                              Delete assignment
+                            </button>
+                          </div>
+                        </details>
+                      )}
                     </div>
                     <p>
                       {assignment.description || 'No description'}
                       {assignment.max_grade !== null && ` · ${assignment.max_grade} points`}
                     </p>
-                    {students.length > 0 && (
+                    {course.isStaff && students.length > 0 && (
                       <div className="course-assignment-students" aria-label="Students enrolled in this course">
                         {students.map((student) => {
                           const name = [student.first_name, student.last_name].filter(Boolean).join(' ')
@@ -349,27 +365,29 @@ export default function CourseAssignmentsPage() {
                 )
               })}
             </ol>
-            <aside className="course-assignment-legend-panel" aria-label="Student icon legend">
-              <h3>Student status</h3>
-              <ul className="course-assignment-legend">
-            <li>
-              <span className="course-assignment-legend-mark is-graded" aria-hidden="true" />
-              Graded
-            </li>
-            <li>
-              <span className="course-assignment-legend-mark is-to-grade" aria-hidden="true" />
-              To grade
-            </li>
-            <li>
-              <span className="course-assignment-legend-mark is-missing" aria-hidden="true" />
-              Missing
-            </li>
-            <li>
-              <span className="course-assignment-legend-mark is-not-submitted" aria-hidden="true" />
-              Not submitted yet
-              </li>
-              </ul>
-            </aside>
+            {course.isStaff && (
+              <aside className="course-assignment-legend-panel" aria-label="Student icon legend">
+                <h3>Student status</h3>
+                <ul className="course-assignment-legend">
+                  <li>
+                    <span className="course-assignment-legend-mark is-graded" aria-hidden="true" />
+                    Graded
+                  </li>
+                  <li>
+                    <span className="course-assignment-legend-mark is-to-grade" aria-hidden="true" />
+                    To grade
+                  </li>
+                  <li>
+                    <span className="course-assignment-legend-mark is-missing" aria-hidden="true" />
+                    Missing
+                  </li>
+                  <li>
+                    <span className="course-assignment-legend-mark is-not-submitted" aria-hidden="true" />
+                    Not submitted yet
+                  </li>
+                </ul>
+              </aside>
+            )}
           </div>
         </>
       )}

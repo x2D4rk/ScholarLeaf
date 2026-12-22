@@ -10,6 +10,7 @@ import CourseAssignmentCreatePage from './pages/CourseAssignmentCreatePage'
 import CourseAssignmentGradePage from './pages/CourseAssignmentGradePage'
 import CourseStudentsPage from './pages/CourseStudentsPage'
 import CourseDiscussionsPage from './pages/CourseDiscussionsPage'
+import RequireStaff from './components/RequireStaff'
 
 function AppRoutes() {
   const { pathname } = useLocation()
@@ -25,9 +26,9 @@ function AppRoutes() {
           <Route path="/Course/:courseId" element={<RequireAuth><CoursePage onCourseNameChange={setCourseName} /></RequireAuth>}>
             <Route index element={<Navigate to="discussions" replace />} />
             <Route path="assignments" element={<CourseAssignmentsPage />} />
-            <Route path="assignments/new" element={<CourseAssignmentCreatePage />} />
-            <Route path="assignments/:assignmentId/grade" element={<CourseAssignmentGradePage />} />
-            <Route path="students" element={<CourseStudentsPage />} />
+            <Route path="assignments/new" element={<RequireStaff><CourseAssignmentCreatePage /></RequireStaff>} />
+            <Route path="assignments/:assignmentId/grade" element={<RequireStaff><CourseAssignmentGradePage /></RequireStaff>} />
+            <Route path="students" element={<RequireStaff><CourseStudentsPage /></RequireStaff>} />
             <Route path="discussions" element={<CourseDiscussionsPage />} />
           </Route>
         </Routes>

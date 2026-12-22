@@ -1,5 +1,6 @@
 import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/react";
 import EnsureTeacher from "./EnsureTeacher";
+import EnsureStudent from "./EnsureStudent";
 import { Link } from "react-router";
 import StudentManager from "../assets/StudentManager.svg"
 
@@ -33,6 +34,7 @@ export default function NavBar({ courseName }: NavbarProps) {
                     </Show>
                     <Show when="signed-in">
                         <EnsureTeacher />
+                        <EnsureStudent />
                         <UserButton />
                     </Show>
                 </li>

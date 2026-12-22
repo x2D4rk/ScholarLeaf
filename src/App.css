@@ -1861,11 +1861,12 @@ main {
   display: block;
   width: 2rem;
   height: 2rem;
+  color: var(--primary);
 }
 
 @media (prefers-color-scheme: dark) {
   .site-nav-logo {
-    filter: brightness(0) invert(1);
+    color: var(--link);
   }
 }
 

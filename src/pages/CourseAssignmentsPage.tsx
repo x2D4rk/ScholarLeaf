@@ -3,6 +3,7 @@ import { Link, useOutletContext } from 'react-router'
 import { useUser } from '@clerk/react'
 import { useSupabase } from '../hooks/useSupabase'
 import DeleteAssignmentModal from '../components/DeleteAssignmentModal'
+import { fetchAll } from '../utils/fetchAll'
 import { ensureStudentRow } from '../utils/ensureStudentRow'
 
 type Course = {
@@ -165,10 +166,15 @@ export default function CourseAssignmentsPage() {
         return
       }
 
-      const enrollmentsResult = await supabase
-        .from('enrollments')
-        .select('student_id')
-        .eq('course_id', course.id)
+      const enrollmentsResult = await fetchAll<{ student_id: number; students: Student | Student[] }>(
+        (from, to) =>
+          supabase
+            .from('enrollments')
+            .select('student_id, students!inner(id, first_name, last_name)')
+            .eq('course_id', course.id)
+            .order('student_id')
+            .range(from, to),
+      )
 
       if (cancelled) return
 
@@ -179,7 +185,12 @@ export default function CourseAssignmentsPage() {
         return
       }
 
-      const studentIds = [...new Set((enrollmentsResult.data ?? []).map(({ student_id }) => student_id))]
+      const studentData = enrollmentsResult.data
+        .flatMap((row) => row.students)
+        .sort((a, b) =>
+          `${a.first_name} ${a.last_name}`.localeCompare(`${b.first_name} ${b.last_name}`),
+        )
+      const studentIds = studentData.map(({ id }) => id)
       if (studentIds.length === 0) {
         setStudents([])
         setRosterError(null)
@@ -187,34 +198,31 @@ export default function CourseAssignmentsPage() {
         return
       }
 
-      const { data: studentData, error: studentsError } = await supabase
-        .from('students')
-        .select('id, first_name, last_name')
-        .in('id', studentIds)
-        .order('first_name')
-        .order('last_name')
-
-      if (cancelled) return
-
-      if (studentsError) {
-        setStudents([])
-        setRosterError(`Could not load enrolled students: ${studentsError.message}`)
-      } else {
-        setStudents(studentData ?? [])
+      {
+        setStudents(studentData)
         setRosterError(null)
 
         if (loadedAssignments.length > 0) {
+          const assignmentIds = loadedAssignments.map(({ id }) => id)
+          const enrolledIds = new Set(studentIds)
           const [gradesResult, submissionsResult] = await Promise.all([
-            supabase
-              .from('grades')
-              .select('student_id, assignment_id')
-              .in('assignment_id', loadedAssignments.map(({ id }) => id))
-              .in('student_id', studentIds),
-            supabase
-              .from('submissions')
-              .select('student_id, assignment_id')
-              .in('assignment_id', loadedAssignments.map(({ id }) => id))
-              .in('student_id', studentIds),
+            fetchAll<GradeStatus>((from, to) =>
+              supabase
+                .from('grades')
+                .select('student_id, assignment_id')
+                .in('assignment_id', assignmentIds)
+                .order('student_id')
+                .order('assignment_id')
+                .range(from, to),
+            ),
+            fetchAll<SubmissionStatus>((from, to) =>
+              supabase
+                .from('submissions')
+                .select('student_id, assignment_id')
+                .in('assignment_id', assignmentIds)
+                .order('id')
+                .range(from, to),
+            ),
           ])
 
           if (cancelled) return
@@ -229,7 +237,7 @@ export default function CourseAssignmentsPage() {
 
           if (!gradesResult.error) {
             const gradedStudentsByAssignment = new Map<number, Set<number>>()
-            for (const grade of (gradesResult.data ?? []) as GradeStatus[]) {
+            for (const grade of gradesResult.data.filter(({ student_id }) => enrolledIds.has(student_id))) {
               const gradedStudentIds =
                 gradedStudentsByAssignment.get(grade.assignment_id) ?? new Set<number>()
               gradedStudentIds.add(grade.student_id)
@@ -240,7 +248,7 @@ export default function CourseAssignmentsPage() {
 
           if (!submissionsResult.error) {
             const submittedStudentsByAssignment = new Map<number, Set<number>>()
-            for (const submission of (submissionsResult.data ?? []) as SubmissionStatus[]) {
+            for (const submission of submissionsResult.data.filter(({ student_id }) => enrolledIds.has(student_id))) {
               const submittedStudentIds =
                 submittedStudentsByAssignment.get(submission.assignment_id) ?? new Set<number>()
               submittedStudentIds.add(submission.student_id)

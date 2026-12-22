@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useSupabase } from '../hooks/useSupabase'
+import { fetchAll } from '../utils/fetchAll'
 import { calculateCurrentGrades, type AssignmentMaximum, type StudentAssignmentGrade } from '../utils/grades'
 
 type Student = {
@@ -116,12 +117,16 @@ export default function StudentOverviewDialog({
           .select('assignment_id, score')
           .eq('student_id', student.id)
           .in('assignment_id', assignmentIds),
-        supabase
-          .from('submissions')
-          .select('id, assignment_id, file_name, submitted_at')
-          .eq('student_id', student.id)
-          .in('assignment_id', assignmentIds)
-          .order('submitted_at', { ascending: false }),
+        fetchAll<Submission>((from, to) =>
+          supabase
+            .from('submissions')
+            .select('id, assignment_id, file_name, submitted_at')
+            .eq('student_id', student.id)
+            .in('assignment_id', assignmentIds)
+            .order('submitted_at', { ascending: false })
+            .order('id')
+            .range(from, to),
+        ),
       ])
 
       if (cancelled) return
@@ -138,7 +143,7 @@ export default function StudentOverviewDialog({
       const gradeRows = (gradesResult.data ?? []) as Grade[]
       const gradesByAssignment = new Map(gradeRows.map((grade) => [grade.assignment_id, grade.score]))
       const submissionsByAssignment = new Map<number, Submission[]>()
-      for (const submission of (submissionsResult.data ?? []) as Submission[]) {
+      for (const submission of submissionsResult.data) {
         const submissionList = submissionsByAssignment.get(submission.assignment_id) ?? []
         submissionList.push(submission)
         submissionsByAssignment.set(submission.assignment_id, submissionList)

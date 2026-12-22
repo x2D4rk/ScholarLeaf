@@ -3,6 +3,11 @@ import { createPortal } from 'react-dom'
 import { useOutletContext } from 'react-router'
 import { useSupabase } from '../hooks/useSupabase'
 import RemoveStudentModal from '../components/RemoveStudentModal'
+import {
+  calculateCurrentGrades,
+  type AssignmentMaximum,
+  type StudentAssignmentGrade,
+} from '../utils/grades'
 
 type Course = {
   id: number
@@ -24,6 +29,7 @@ export default function CourseStudentsPage() {
   const supabase = useSupabase()
   const [students, setStudents] = useState<Student[]>([])
   const [availableStudents, setAvailableStudents] = useState<Student[]>([])
+  const [currentGrades, setCurrentGrades] = useState<Map<number, number>>(() => new Map())
   const [loading, setLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -57,39 +63,67 @@ export default function CourseStudentsPage() {
       setErrorMessage(null)
       setStudents([])
       setAvailableStudents([])
+      setCurrentGrades(new Map())
 
-      const { data: enrollments, error: enrollmentError } = await supabase
-        .from('enrollments')
-        .select('student_id')
-        .eq('course_id', courseId)
+      const [enrollmentsResult, studentsResult, assignmentsResult] = await Promise.all([
+        supabase
+          .from('enrollments')
+          .select('student_id')
+          .eq('course_id', courseId),
+        supabase
+          .from('students')
+          .select('id, first_name, last_name')
+          .order('first_name')
+          .order('last_name'),
+        supabase
+          .from('assignments')
+          .select('id, max_grade')
+          .eq('course_id', courseId),
+      ])
 
       if (cancelled) return
 
-      if (enrollmentError) {
-        setErrorMessage(enrollmentError.message)
+      const initialErrors = [
+        enrollmentsResult.error && `enrollments: ${enrollmentsResult.error.message}`,
+        studentsResult.error && `students: ${studentsResult.error.message}`,
+        assignmentsResult.error && `assignments: ${assignmentsResult.error.message}`,
+      ].filter((message): message is string => Boolean(message))
+
+      if (initialErrors.length > 0) {
+        setErrorMessage(initialErrors.join('; '))
         setLoading(false)
         return
       }
 
-      const studentIds = (enrollments ?? []).map((enrollment) => enrollment.student_id)
+      const studentIds = (enrollmentsResult.data ?? []).map(({ student_id }) => student_id)
       const enrolledStudentIds = new Set(studentIds)
+      const allStudents = studentsResult.data ?? []
+      const assignments = (assignmentsResult.data ?? []) as AssignmentMaximum[]
+      let grades: StudentAssignmentGrade[] = []
 
-      const { data, error } = await supabase
-        .from('students')
-        .select('id, first_name, last_name')
-        .order('first_name')
-        .order('last_name')
+      if (assignments.length > 0) {
+        const { data, error } = await supabase
+          .from('grades')
+          .select('student_id, assignment_id, score')
+          .in('assignment_id', assignments.map(({ id }) => id))
+
+        if (cancelled) return
+
+        if (error) {
+          setErrorMessage(`grades: ${error.message}`)
+          setLoading(false)
+          return
+        }
+
+        grades = (data ?? []) as StudentAssignmentGrade[]
+      }
 
       if (cancelled) return
 
-      if (error) {
-        setErrorMessage(error.message)
-      } else {
-        const allStudents = data ?? []
-        setStudents(allStudents.filter((student) => enrolledStudentIds.has(student.id)))
-        setAvailableStudents(allStudents.filter((student) => !enrolledStudentIds.has(student.id)))
-        onStudentsCountChange(studentIds.length)
-      }
+      setStudents(allStudents.filter((student) => enrolledStudentIds.has(student.id)))
+      setAvailableStudents(allStudents.filter((student) => !enrolledStudentIds.has(student.id)))
+      setCurrentGrades(calculateCurrentGrades(assignments, grades))
+      onStudentsCountChange(studentIds.length)
       setLoading(false)
     }
 
@@ -333,6 +367,7 @@ export default function CourseStudentsPage() {
               {filteredStudents.map((student) => {
                 const menuOpen = openMenuStudentId === student.id
                 const studentName = getStudentName(student)
+                const currentGrade = currentGrades.get(student.id)
 
                 return (
                   <tr key={student.id}>
@@ -345,7 +380,9 @@ export default function CourseStudentsPage() {
                       </div>
                     </td>
                     <td className="course-student-placeholder">—</td>
-                    <td className="course-student-placeholder">—</td>
+                    <td className={currentGrade === undefined ? 'course-student-placeholder' : undefined}>
+                      {currentGrade === undefined ? '—' : `${currentGrade.toFixed(1)}%`}
+                    </td>
                     <td className="course-student-actions-cell">
                       <div
                         className="course-student-row-actions"

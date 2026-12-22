@@ -356,6 +356,111 @@ main {
   width: min(100%, 36rem);
 }
 
+.course-assignment-grade-page {
+  width: 100%;
+}
+
+.course-assignment-grade-page > h2 {
+  margin: 0 0 1rem;
+  color: var(--text-h);
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.course-assignment-grade-caption {
+  padding: 0 0 0.75rem;
+  color: var(--text-h);
+  font-weight: 600;
+  text-align: left;
+}
+
+.course-assignment-grade-score {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+
+.course-assignment-grade-score input {
+  width: 8rem;
+  min-height: 2.4rem;
+  padding: 0.45rem 0.6rem;
+  color: var(--text-h);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+}
+
+.course-assignment-grade-score input:focus-visible,
+.course-assignment-grade-actions :focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+.course-assignment-grade-score input:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.course-assignment-grade-warning {
+  display: block;
+  margin-top: 0.25rem;
+  color: #b45309;
+  font-size: 0.8rem;
+}
+
+.course-assignment-grade-note {
+  margin: 0.75rem 0;
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+.course-assignment-grade-error {
+  color: #b91c1c;
+}
+
+.course-assignment-grade-success {
+  color: #15803d;
+}
+
+.course-assignment-grade-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+}
+
+.course-assignment-grade-actions button {
+  min-height: 2.5rem;
+  padding: 0.55rem 1.1rem;
+  color: #fff;
+  background: #315ebd;
+  border: 1px solid #315ebd;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.course-assignment-grade-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.course-assignment-grade-actions a {
+  padding: 0.5rem;
+  color: var(--text);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.course-assignment-grade-actions a:hover {
+  color: var(--text-h);
+  text-decoration: underline;
+}
+
 .course-assignment-breadcrumb {
   display: flex;
   align-items: center;
@@ -625,6 +730,34 @@ main {
   outline-offset: 2px;
 }
 
+.course-assignment-grade-menu-link {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.65rem;
+  color: var(--text);
+  border-radius: 4px;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.course-assignment-grade-menu-link:hover {
+  color: var(--text-h);
+  background: var(--surface-raised);
+}
+
+.course-assignment-grade-menu-link:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+.course-assignment-grade-menu-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: 0 0 auto;
+}
+
 .course-assignment-delete-icon {
   width: 0.9rem;
   height: 0.9rem;
@@ -654,6 +787,7 @@ main {
   background: var(--surface-raised);
   border: 1px solid var(--border);
   border-radius: 6px;
+  text-decoration: none;
   font-size: 0.8rem;
   font-weight: 500;
   user-select: none;
@@ -666,6 +800,18 @@ main {
   background: #315ebd;
   border-color: #315ebd;
   outline: none;
+}
+
+.course-assignment-student.is-graded {
+  color: #fff;
+  background: #315ebd;
+  border-color: #315ebd;
+}
+
+.course-assignment-student.is-past-due:not(.is-graded),
+.course-assignment-student.is-past-due:not(.is-graded):hover,
+.course-assignment-student.is-past-due:not(.is-graded):focus-visible {
+  border-color: #dc2626;
 }
 
 .course-assignment-student::after {

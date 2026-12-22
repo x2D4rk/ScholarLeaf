@@ -6,6 +6,7 @@ import HomePage from './pages/HomePage'
 import CoursePage from './pages/CoursePage'
 import RequireAuth from './components/RequireAuth'
 import CourseAssignmentsPage from './pages/CourseAssignmentsPage'
+import CourseAssignmentCreatePage from './pages/CourseAssignmentCreatePage'
 import CourseStudentsPage from './pages/CourseStudentsPage'
 import CourseDiscussionsPage from './pages/CourseDiscussionsPage'
 
@@ -23,6 +24,7 @@ function AppRoutes() {
           <Route path="/Course/:courseId" element={<RequireAuth><CoursePage onCourseNameChange={setCourseName} /></RequireAuth>}>
             <Route index element={<Navigate to="students" replace />} />
             <Route path="assignments" element={<CourseAssignmentsPage />} />
+            <Route path="assignments/new" element={<CourseAssignmentCreatePage />} />
             <Route path="students" element={<CourseStudentsPage />} />
             <Route path="discussions" element={<CourseDiscussionsPage />} />
           </Route>

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import { useOutletContext } from 'react-router'
+import { Link, useOutletContext } from 'react-router'
 import { useSupabase } from '../hooks/useSupabase'
+import DeleteAssignmentModal from '../components/DeleteAssignmentModal'
 
 type Course = {
   id: number
   teacher_id: string
   name: string
+  onAssignmentsCountChange: (change: number) => void
 }
 
 type Assignment = {
@@ -59,6 +61,9 @@ export default function CourseAssignmentsPage() {
   const [loading, setLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [rosterError, setRosterError] = useState<string | null>(null)
+  const [assignmentToDelete, setAssignmentToDelete] = useState<Assignment | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -132,16 +137,46 @@ export default function CourseAssignmentsPage() {
     return a.due_date.localeCompare(b.due_date)
   })
 
+  async function deleteAssignment() {
+    if (!assignmentToDelete) return
+
+    setIsDeleting(true)
+    setDeleteError(null)
+
+    const { data: deletedRows, error } = await supabase
+      .from('assignments')
+      .delete()
+      .eq('id', assignmentToDelete.id)
+      .eq('course_id', course.id)
+      .select('id')
+
+    if (error) {
+      setDeleteError(`Could not delete ${assignmentToDelete.name}: ${error.message}`)
+      setIsDeleting(false)
+      return
+    }
+
+    if (!deletedRows?.length) {
+      setDeleteError(
+        `No assignment was deleted. Check that a DELETE policy allows you to manage this course's assignments.`,
+      )
+      setIsDeleting(false)
+      return
+    }
+
+    setAssignments((current) => current.filter((assignment) => assignment.id !== assignmentToDelete.id))
+    course.onAssignmentsCountChange(-1)
+    setAssignmentToDelete(null)
+    setIsDeleting(false)
+  }
+
   return (
     <div className="course-assignments-page">
       <header className="course-assignments-header">
         <h2>Assignments</h2>
-        <button
-          type="button"
-          className="course-assignment-create-trigger"
-        >
+        <Link to="new" className="course-assignment-create-trigger">
           + New assignment
-        </button>
+        </Link>
       </header>
 
       {loading ? (
@@ -163,7 +198,54 @@ export default function CourseAssignmentsPage() {
                   </div>
                   <span className="course-assignment-timeline-marker" aria-hidden="true" />
                   <div className="course-assignment-details">
-                    <h3>{assignment.name}</h3>
+                    <div className="course-assignment-title-row">
+                      <h3>{assignment.name}</h3>
+                      <details
+                        className="course-assignment-actions"
+                        onToggle={(event) => {
+                          const currentMenu = event.currentTarget
+                          if (!currentMenu.open) return
+
+                          currentMenu
+                            .closest('.course-assignment-timeline')
+                            ?.querySelectorAll('details[open]')
+                            .forEach((menu) => {
+                              if (menu !== currentMenu) menu.open = false
+                            })
+                        }}
+                      >
+                        <summary aria-label={`Actions for ${assignment.name}`}>
+                          <span aria-hidden="true">•••</span>
+                        </summary>
+                        <div className="course-assignment-actions-menu">
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.currentTarget.closest('details')?.removeAttribute('open')
+                              setDeleteError(null)
+                              setAssignmentToDelete(assignment)
+                            }}
+                          >
+                            <svg
+                              className="course-assignment-delete-icon"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden="true"
+                            >
+                              <path d="M4 7h16" />
+                              <path d="M10 11v6M14 11v6" />
+                              <path d="m6 7 1 13h10l1-13" />
+                              <path d="M9 7V4h6v3" />
+                            </svg>
+                            Delete assignment
+                          </button>
+                        </div>
+                      </details>
+                    </div>
                     <p>
                       {assignment.description || 'No description'}
                       {assignment.max_grade !== null && ` · ${assignment.max_grade} points`}
@@ -180,9 +262,10 @@ export default function CourseAssignmentsPage() {
                             <span
                               className="course-assignment-student"
                               key={student.id}
-                              title={name}
                               aria-label={name}
+                              data-student-name={name}
                               role="img"
+                              tabIndex={0}
                             >
                               {initials}
                             </span>
@@ -218,7 +301,15 @@ export default function CourseAssignmentsPage() {
           </div>
         </>
       )}
-
+      {assignmentToDelete && (
+        <DeleteAssignmentModal
+          assignmentName={assignmentToDelete.name}
+          errorMessage={deleteError}
+          isDeleting={isDeleting}
+          onCancel={() => setAssignmentToDelete(null)}
+          onConfirm={() => void deleteAssignment()}
+        />
+      )}
     </div>
   )
 }

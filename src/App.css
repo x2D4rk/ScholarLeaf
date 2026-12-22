@@ -324,6 +324,9 @@ main {
 }
 
 .course-assignment-create-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 2.75rem;
   padding: 0.6rem 1.2rem;
   color: #fff;
@@ -334,6 +337,7 @@ main {
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
+  text-decoration: none;
 }
 
 .course-assignment-create-trigger:focus-visible {
@@ -346,6 +350,137 @@ main {
   grid-template-columns: minmax(0, 1fr) 12rem;
   align-items: start;
   gap: 2rem;
+}
+
+.course-assignment-create-page {
+  width: min(100%, 36rem);
+}
+
+.course-assignment-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.25rem;
+  color: var(--text);
+  font-size: 0.8rem;
+}
+
+.course-assignment-breadcrumb a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.course-assignment-breadcrumb a:hover {
+  color: var(--text-h);
+  text-decoration: underline;
+}
+
+.course-assignment-create-page > h2 {
+  margin: 0 0 1rem;
+  color: var(--text-h);
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.course-assignment-create-form {
+  display: grid;
+}
+
+.course-assignment-create-form > label,
+.course-assignment-create-fields label {
+  margin: 0.75rem 0 0.4rem;
+  color: var(--text-h);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.course-assignment-create-form input,
+.course-assignment-create-form textarea {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.55rem 0.7rem;
+  color: var(--text-h);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.course-assignment-create-form input::placeholder,
+.course-assignment-create-form textarea::placeholder {
+  color: var(--text);
+  opacity: 0.8;
+}
+
+.course-assignment-create-form textarea {
+  min-height: 7.5rem;
+  resize: vertical;
+}
+
+.course-assignment-create-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(7rem, 1fr);
+  gap: 0.75rem;
+}
+
+.course-assignment-create-fields > div {
+  display: grid;
+}
+
+.course-assignment-publish-note {
+  margin: 0.75rem 0;
+  color: var(--text);
+  font-size: 0.8rem;
+}
+
+.course-assignment-create-error {
+  margin: 0 0 0.75rem;
+  color: #b91c1c;
+  font-size: 0.875rem;
+}
+
+.course-assignment-create-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.course-assignment-create-actions button {
+  min-height: 2.5rem;
+  padding: 0.55rem 1.1rem;
+  color: #fff;
+  background: #315ebd;
+  border: 1px solid #315ebd;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.course-assignment-create-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.course-assignment-create-actions a {
+  padding: 0.5rem;
+  color: var(--text);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.course-assignment-create-actions a:hover {
+  color: var(--text-h);
+  text-decoration: underline;
+}
+
+.course-assignment-create-form :focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
 }
 
 .course-assignment-timeline {
@@ -405,12 +540,95 @@ main {
   padding-bottom: 2rem;
 }
 
+.course-assignment-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
 .course-assignment-details h3 {
+  min-width: 0;
   margin: 0;
   color: var(--text-h);
   font-size: 1.2rem;
   font-weight: 600;
   line-height: 1.35;
+}
+
+.course-assignment-actions {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.course-assignment-actions summary {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  color: var(--text);
+  border-radius: 4px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.course-assignment-actions summary::-webkit-details-marker {
+  display: none;
+}
+
+.course-assignment-actions summary:hover,
+.course-assignment-actions[open] summary {
+  color: var(--text-h);
+  background: var(--surface-raised);
+}
+
+.course-assignment-actions summary:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+.course-assignment-actions-menu {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  width: 13rem;
+  white-space: nowrap;
+  padding: 0.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+.course-assignment-actions-menu button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.65rem;
+  color: #c24141;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.course-assignment-actions-menu button:hover {
+  background: rgba(224, 82, 82, 0.1);
+}
+
+.course-assignment-actions-menu button:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+.course-assignment-delete-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: 0 0 auto;
 }
 
 .course-assignment-details p {
@@ -427,6 +645,7 @@ main {
 }
 
 .course-assignment-student {
+  position: relative;
   display: grid;
   width: 2.4rem;
   height: 2.4rem;
@@ -437,6 +656,43 @@ main {
   border-radius: 6px;
   font-size: 0.8rem;
   font-weight: 500;
+  user-select: none;
+}
+
+.course-assignment-student:hover,
+.course-assignment-student:focus-visible {
+  z-index: 5;
+  color: #fff;
+  background: #315ebd;
+  border-color: #315ebd;
+  outline: none;
+}
+
+.course-assignment-student::after {
+  position: absolute;
+  z-index: 6;
+  bottom: calc(100% + 0.4rem);
+  left: 50%;
+  padding: 0.35rem 0.6rem;
+  color: #fff;
+  background: #202528;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  content: attr(data-student-name);
+  font-size: 0.85rem;
+  font-weight: 400;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 0.15rem);
+  transition: opacity 100ms ease, transform 100ms ease;
+  white-space: nowrap;
+}
+
+.course-assignment-student:hover::after,
+.course-assignment-student:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 
 .course-assignment-legend {
@@ -499,6 +755,11 @@ main {
 .course-assignment-roster-error {
   color: #b91c1c;
   font-size: 0.875rem;
+}
+
+.course-assignment-delete-error {
+  margin: 0 0 1rem;
+  color: #b91c1c;
 }
 
 @media (max-width: 760px) {

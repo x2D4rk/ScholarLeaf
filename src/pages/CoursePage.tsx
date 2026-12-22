@@ -33,6 +33,12 @@ export default function CoursePage({ onCourseNameChange }: CoursePageProps) {
     const onStudentsCountChange = useCallback((count: number) => {
         setSectionCounts((current) => ({ ...current, students: count }))
     }, [])
+    const onAssignmentsCountChange = useCallback((change: number) => {
+        setSectionCounts((current) => ({
+            ...current,
+            assignments: current.assignments === null ? null : current.assignments + change,
+        }))
+    }, [])
 
     useEffect(() => {
         onCourseNameChange(course?.name ?? null)
@@ -159,7 +165,7 @@ export default function CoursePage({ onCourseNameChange }: CoursePageProps) {
                 </aside>
                 <section className="course-section">
                     <div className="course-page-content">
-                        <Outlet context={{ ...course, onStudentsCountChange }} />
+                        <Outlet context={{ ...course, onStudentsCountChange, onAssignmentsCountChange }} />
                     </div>
                 </section>
             </div>

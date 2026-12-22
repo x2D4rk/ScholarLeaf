@@ -17,6 +17,8 @@ export default function CourseAssignmentCreatePage() {
   const [instructions, setInstructions] = useState('')
   const [dueDate, setDueDate] = useState('')
   const [points, setPoints] = useState('50')
+  const [submissionLimit, setSubmissionLimit] = useState('1')
+  const [unlimitedSubmissions, setUnlimitedSubmissions] = useState(false)
   const [isPublishing, setIsPublishing] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
@@ -31,6 +33,7 @@ export default function CourseAssignmentCreatePage() {
       description: instructions.trim() || null,
       due_date: dueDate,
       max_grade: Number(points),
+      submission_limit: unlimitedSubmissions ? null : Number(submissionLimit),
     })
 
     if (error) {
@@ -94,6 +97,30 @@ export default function CourseAssignmentCreatePage() {
               onChange={(event) => setPoints(event.target.value)}
               required
             />
+          </div>
+        </div>
+
+        <div className="course-assignment-submission-limit">
+          <label htmlFor="assignment-submission-limit">Allowed submissions</label>
+          <div className="course-assignment-submission-limit-controls">
+            <input
+              id="assignment-submission-limit"
+              type="number"
+              min="1"
+              step="1"
+              value={submissionLimit}
+              onChange={(event) => setSubmissionLimit(event.target.value)}
+              disabled={unlimitedSubmissions}
+              required={!unlimitedSubmissions}
+            />
+            <label>
+              <input
+                type="checkbox"
+                checked={unlimitedSubmissions}
+                onChange={(event) => setUnlimitedSubmissions(event.target.checked)}
+              />
+              Unlimited
+            </label>
           </div>
         </div>
 

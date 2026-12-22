@@ -37,6 +37,20 @@ type GradeUpsert = {
   score: number
 }
 
+type SubmissionRow = {
+  id: number
+  student_id: number
+  file_name: string | null
+  storage_path: string | null
+  submitted_at: string
+}
+
+type SubmissionDownload = SubmissionRow & {
+  signedUrl: string
+}
+
+const SUBMISSIONS_BUCKET = 'assignment-submissions'
+
 function parseRouteId(value: string | null | undefined) {
   if (!value || !/^\d+$/.test(value)) return null
 
@@ -70,6 +84,10 @@ export default function CourseAssignmentGradePage() {
   const [saveError, setSaveError] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  const [submissionDownloads, setSubmissionDownloads] = useState<Map<number, SubmissionDownload[]>>(
+    () => new Map(),
+  )
+  const [submissionError, setSubmissionError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -83,6 +101,8 @@ export default function CourseAssignmentGradePage() {
       setStudents([])
       setScoreInputs({})
       setSavedScores({})
+      setSubmissionDownloads(new Map())
+      setSubmissionError(null)
 
       const parsedCourseId = parseRouteId(courseId)
       const parsedAssignmentId = parseRouteId(assignmentId)
@@ -135,13 +155,21 @@ export default function CourseAssignmentGradePage() {
         .from('grades')
         .select('student_id, score')
         .eq('assignment_id', parsedAssignmentId)
-      const [enrollmentsResult, gradesResult] = await Promise.all([
+      const submissionsQuery = supabase
+        .from('submissions')
+        .select('id, student_id, file_name, storage_path, submitted_at')
+        .eq('assignment_id', parsedAssignmentId)
+        .order('submitted_at', { ascending: true })
+      const [enrollmentsResult, gradesResult, submissionsResult] = await Promise.all([
         selectedStudentId === null
           ? enrollmentsQuery
           : enrollmentsQuery.eq('student_id', selectedStudentId),
         selectedStudentId === null
           ? gradesQuery
           : gradesQuery.eq('student_id', selectedStudentId),
+        selectedStudentId === null
+          ? submissionsQuery
+          : submissionsQuery.eq('student_id', selectedStudentId),
       ])
 
       if (cancelled) return
@@ -169,6 +197,7 @@ export default function CourseAssignmentGradePage() {
       }
 
       const gradeRows = (gradesResult.data ?? []) as Grade[]
+      const submissionRows = (submissionsResult.data ?? []) as SubmissionRow[]
       const scores: Record<number, number> = {}
 
       for (const grade of gradeRows) {
@@ -186,6 +215,44 @@ export default function CourseAssignmentGradePage() {
       setStudents(enrolledStudents)
       setSavedScores(scores)
       setScoreInputs(inputs)
+
+      if (submissionsResult.error) {
+        setSubmissionError(`Could not load submissions: ${submissionsResult.error.message}`)
+      } else {
+        const downloads = await Promise.all(
+          submissionRows
+            .filter((submission) => submission.storage_path && submission.file_name)
+            .map(async (submission) => {
+              const { data, error } = await supabase.storage
+                .from(SUBMISSIONS_BUCKET)
+                .createSignedUrl(submission.storage_path!, 600, { download: submission.file_name! })
+
+              return {
+                submission,
+                signedUrl: data?.signedUrl ?? null,
+                error: error?.message ?? null,
+              }
+            }),
+        )
+
+        if (cancelled) return
+
+        const downloadsByStudent = new Map<number, SubmissionDownload[]>()
+        const downloadErrors: string[] = []
+        for (const result of downloads) {
+          if (result.error || !result.signedUrl) {
+            downloadErrors.push(result.error ?? 'Could not create a download link.')
+            continue
+          }
+
+          const studentDownloads = downloadsByStudent.get(result.submission.student_id) ?? []
+          studentDownloads.push({ ...result.submission, signedUrl: result.signedUrl })
+          downloadsByStudent.set(result.submission.student_id, studentDownloads)
+        }
+        setSubmissionDownloads(downloadsByStudent)
+        if (downloadErrors.length > 0) setSubmissionError(downloadErrors.join('; '))
+      }
+
       setLoading(false)
     }
 
@@ -311,6 +378,11 @@ export default function CourseAssignmentGradePage() {
               {saveError}
             </p>
           )}
+          {submissionError && (
+            <p className="course-assignment-grade-error" role="alert">
+              {submissionError}
+            </p>
+          )}
 
           {students.length === 0 ? (
             <p>No students are enrolled in this course.</p>
@@ -327,6 +399,7 @@ export default function CourseAssignmentGradePage() {
                   <thead>
                     <tr>
                       <th scope="col">Student</th>
+                      <th scope="col">Submissions</th>
                       <th scope="col">Score</th>
                       <th scope="col">Percentage</th>
                     </tr>
@@ -344,6 +417,27 @@ export default function CourseAssignmentGradePage() {
                       return (
                         <tr key={student.id}>
                           <td>{getStudentName(student)}</td>
+                          <td>
+                            {submissionDownloads.get(student.id)?.length ? (
+                              <div
+                                className="course-assignment-submission-downloads"
+                                aria-label={`Submissions from ${getStudentName(student)}`}
+                              >
+                                {submissionDownloads.get(student.id)?.map((submission) => (
+                                  <a
+                                    href={submission.signedUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    key={submission.id}
+                                    aria-label={`Download ${submission.file_name}`}
+                                    title={`${submission.file_name} — ${new Date(submission.submitted_at).toLocaleString()}`}
+                                  >
+                                    {submission.file_name}
+                                  </a>
+                                ))}
+                              </div>
+                            ) : '—'}
+                          </td>
                           <td>
                             <div className="course-assignment-grade-score">
                               <input

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router'
+import { useUser } from '@clerk/react'
 import { useSupabase } from '../hooks/useSupabase'
 import DeleteAssignmentModal from '../components/DeleteAssignmentModal'
+import { ensureStudentRow } from '../utils/ensureStudentRow'
 
 type Course = {
   id: number
@@ -26,6 +28,11 @@ type Student = {
 }
 
 type GradeStatus = {
+  student_id: number
+  assignment_id: number
+}
+
+type SubmissionStatus = {
   student_id: number
   assignment_id: number
 }
@@ -72,10 +79,14 @@ function formatDueDateRelative(value: string | null) {
 
 export default function CourseAssignmentsPage() {
   const course = useOutletContext<Course>()
+  const { isLoaded, isSignedIn, user } = useUser()
   const supabase = useSupabase()
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [students, setStudents] = useState<Student[]>([])
+  const [submittedAssignmentIds, setSubmittedAssignmentIds] = useState<Set<number>>(() => new Set())
   const [gradedStudentIdsByAssignment, setGradedStudentIdsByAssignment] =
+    useState<Map<number, Set<number>>>(() => new Map())
+  const [submittedStudentIdsByAssignment, setSubmittedStudentIdsByAssignment] =
     useState<Map<number, Set<number>>>(() => new Map())
   const [loading, setLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -86,6 +97,8 @@ export default function CourseAssignmentsPage() {
   const [isDeleting, setIsDeleting] = useState(false)
 
   useEffect(() => {
+    if (!course.isStaff && !isLoaded) return
+
     let cancelled = false
 
     async function loadAssignments() {
@@ -111,9 +124,43 @@ export default function CourseAssignmentsPage() {
       const loadedAssignments = assignmentsResult.data ?? []
       setAssignments(loadedAssignments)
       setGradedStudentIdsByAssignment(new Map())
+      setSubmittedStudentIdsByAssignment(new Map())
+      setSubmittedAssignmentIds(new Set())
 
       if (!course.isStaff) {
         setStudents([])
+        if (!isSignedIn || !user) {
+          setGradeStatusError('Could not load your submission status: you are not signed in.')
+          setLoading(false)
+          return
+        }
+
+        const studentResult = await ensureStudentRow(supabase, user)
+        if (cancelled) return
+        if (studentResult.error) {
+          setGradeStatusError(`Could not load your submission status: ${studentResult.error}`)
+          setLoading(false)
+          return
+        }
+
+        if (loadedAssignments.length > 0) {
+          const submissionsResult = await supabase
+            .from('submissions')
+            .select('assignment_id')
+            .eq('student_id', studentResult.studentId)
+            .in('assignment_id', loadedAssignments.map(({ id }) => id))
+
+          if (cancelled) return
+          if (submissionsResult.error) {
+            setGradeStatusError(
+              `Could not load your submission status: ${submissionsResult.error.message}`,
+            )
+          } else {
+            setSubmittedAssignmentIds(
+              new Set((submissionsResult.data ?? []).map(({ assignment_id }) => assignment_id)),
+            )
+          }
+        }
         setLoading(false)
         return
       }
@@ -157,25 +204,49 @@ export default function CourseAssignmentsPage() {
         setRosterError(null)
 
         if (loadedAssignments.length > 0) {
-          const { data: gradeRows, error: gradesError } = await supabase
-            .from('grades')
-            .select('student_id, assignment_id')
-            .in('assignment_id', loadedAssignments.map(({ id }) => id))
-            .in('student_id', studentIds)
+          const [gradesResult, submissionsResult] = await Promise.all([
+            supabase
+              .from('grades')
+              .select('student_id, assignment_id')
+              .in('assignment_id', loadedAssignments.map(({ id }) => id))
+              .in('student_id', studentIds),
+            supabase
+              .from('submissions')
+              .select('student_id, assignment_id')
+              .in('assignment_id', loadedAssignments.map(({ id }) => id))
+              .in('student_id', studentIds),
+          ])
 
           if (cancelled) return
 
-          if (gradesError) {
-            setGradeStatusError(`Could not load grade statuses: ${gradesError.message}`)
-          } else {
+          const statusErrors = [
+            gradesResult.error && `grades: ${gradesResult.error.message}`,
+            submissionsResult.error && `submissions: ${submissionsResult.error.message}`,
+          ].filter((message): message is string => Boolean(message))
+          if (statusErrors.length > 0) {
+            setGradeStatusError(`Could not load assignment statuses: ${statusErrors.join('; ')}`)
+          }
+
+          if (!gradesResult.error) {
             const gradedStudentsByAssignment = new Map<number, Set<number>>()
-            for (const grade of (gradeRows ?? []) as GradeStatus[]) {
+            for (const grade of (gradesResult.data ?? []) as GradeStatus[]) {
               const gradedStudentIds =
                 gradedStudentsByAssignment.get(grade.assignment_id) ?? new Set<number>()
               gradedStudentIds.add(grade.student_id)
               gradedStudentsByAssignment.set(grade.assignment_id, gradedStudentIds)
             }
             setGradedStudentIdsByAssignment(gradedStudentsByAssignment)
+          }
+
+          if (!submissionsResult.error) {
+            const submittedStudentsByAssignment = new Map<number, Set<number>>()
+            for (const submission of (submissionsResult.data ?? []) as SubmissionStatus[]) {
+              const submittedStudentIds =
+                submittedStudentsByAssignment.get(submission.assignment_id) ?? new Set<number>()
+              submittedStudentIds.add(submission.student_id)
+              submittedStudentsByAssignment.set(submission.assignment_id, submittedStudentIds)
+            }
+            setSubmittedStudentIdsByAssignment(submittedStudentsByAssignment)
           }
         }
       }
@@ -186,7 +257,7 @@ export default function CourseAssignmentsPage() {
     return () => {
       cancelled = true
     }
-  }, [course.id, course.isStaff, supabase])
+  }, [course.id, course.isStaff, isLoaded, isSignedIn, supabase, user])
 
   const sortedAssignments = [...assignments].sort((a, b) => {
     if (!a.due_date) return b.due_date ? 1 : 0
@@ -248,7 +319,7 @@ export default function CourseAssignmentsPage() {
         <>
           {rosterError && <p className="course-assignment-roster-error" role="alert">{rosterError}</p>}
           {gradeStatusError && <p className="course-assignment-roster-error" role="alert">{gradeStatusError}</p>}
-          <div className="course-assignment-content">
+          <div className={`course-assignment-content${course.isStaff ? '' : ' is-student-view'}`}>
             <ol className="course-assignment-timeline">
               {sortedAssignments.map((assignment) => {
                 const pastDue = isPastDue(assignment.due_date)
@@ -262,7 +333,21 @@ export default function CourseAssignmentsPage() {
                   <span className="course-assignment-timeline-marker" aria-hidden="true" />
                   <div className="course-assignment-details">
                     <div className="course-assignment-title-row">
-                      <h3>{assignment.name}</h3>
+                      <h3>
+                        {course.isStaff ? (
+                          assignment.name
+                        ) : (
+                          <Link
+                            className="course-assignment-title-link"
+                            to={`/Course/${course.id}/assignments/${assignment.id}/submit`}
+                          >
+                            {assignment.name}
+                          </Link>
+                        )}
+                      </h3>
+                      {!course.isStaff && submittedAssignmentIds.has(assignment.id) && (
+                        <span className="course-assignment-submitted-badge">Submitted</span>
+                      )}
                       {course.isStaff && (
                         <details
                           className="course-assignment-actions"
@@ -344,11 +429,14 @@ export default function CourseAssignmentsPage() {
                             .toUpperCase() || student.id.toString().slice(-2)
                           const isGraded =
                             gradedStudentIdsByAssignment.get(assignment.id)?.has(student.id) ?? false
+                          const isSubmitted =
+                            submittedStudentIdsByAssignment.get(assignment.id)?.has(student.id) ?? false
+                          const statusClass = isGraded ? ' is-graded' : isSubmitted ? ' is-submitted' : ''
 
                           return (
                             <Link
                               to={`/Course/${course.id}/assignments/${assignment.id}/grade?studentId=${student.id}`}
-                              className={`course-assignment-student${pastDue ? ' is-past-due' : ''}${isGraded ? ' is-graded' : ''}`}
+                              className={`course-assignment-student${pastDue ? ' is-past-due' : ''}${statusClass}`}
                               key={student.id}
                               aria-label={`Grade ${assignment.name} for ${name}`}
                               title={`Grade ${name}`}

@@ -249,25 +249,6 @@ export default function CourseAssignmentsPage() {
                   <div className="course-assignment-details">
                     <div className="course-assignment-title-row">
                       <h3>{assignment.name}</h3>
-                      <Link
-                        to={`/Course/${course.id}/assignments/${assignment.id}/grade`}
-                        className="course-assignment-grade-link"
-                        aria-label={`Grade ${assignment.name}`}
-                        title={`Grade ${assignment.name}`}
-                      >
-                        <svg
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <path d="m14 5 5 5" />
-                          <path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z" />
-                        </svg>
-                      </Link>
                       <details
                         className="course-assignment-actions"
                         onToggle={(event) => {
@@ -286,6 +267,26 @@ export default function CourseAssignmentsPage() {
                           <span aria-hidden="true">•••</span>
                         </summary>
                         <div className="course-assignment-actions-menu">
+                          <Link
+                            to={`/Course/${course.id}/assignments/${assignment.id}/grade`}
+                            className="course-assignment-grade-menu-link"
+                            aria-label={`Grade ${assignment.name}`}
+                          >
+                            <svg
+                              className="course-assignment-grade-menu-icon"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden="true"
+                            >
+                              <path d="m14 5 5 5" />
+                              <path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z" />
+                            </svg>
+                            Grade assignment
+                          </Link>
                           <button
                             type="button"
                             onClick={(event) => {

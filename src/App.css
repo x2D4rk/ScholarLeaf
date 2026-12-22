@@ -660,32 +660,6 @@ main {
   line-height: 1.35;
 }
 
-.course-assignment-grade-link {
-  display: grid;
-  width: 2rem;
-  height: 2rem;
-  flex: 0 0 auto;
-  place-items: center;
-  color: var(--text);
-  border-radius: 4px;
-}
-
-.course-assignment-grade-link svg {
-  width: 1rem;
-  height: 1rem;
-}
-
-.course-assignment-grade-link:hover,
-.course-assignment-grade-link:focus-visible {
-  color: var(--text-h);
-  background: var(--surface-raised);
-}
-
-.course-assignment-grade-link:focus-visible {
-  outline: 2px solid #3b82f6;
-  outline-offset: 2px;
-}
-
 .course-assignment-actions {
   position: relative;
   flex: 0 0 auto;
@@ -754,6 +728,34 @@ main {
 .course-assignment-actions-menu button:focus-visible {
   outline: 2px solid #3b82f6;
   outline-offset: 2px;
+}
+
+.course-assignment-grade-menu-link {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.65rem;
+  color: var(--text);
+  border-radius: 4px;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.course-assignment-grade-menu-link:hover {
+  color: var(--text-h);
+  background: var(--surface-raised);
+}
+
+.course-assignment-grade-menu-link:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+.course-assignment-grade-menu-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: 0 0 auto;
 }
 
 .course-assignment-delete-icon {

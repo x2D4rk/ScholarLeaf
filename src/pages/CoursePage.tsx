@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useParams } from 'react-router'
 import { useUser } from '@clerk/react'
 import { useSupabase } from '../hooks/useSupabase'
@@ -30,6 +30,9 @@ export default function CoursePage({ onCourseNameChange }: CoursePageProps) {
         students: null,
     })
     const [sectionCountError, setSectionCountError] = useState<string | null>(null)
+    const onStudentsCountChange = useCallback((count: number) => {
+        setSectionCounts((current) => ({ ...current, students: count }))
+    }, [])
 
     useEffect(() => {
         onCourseNameChange(course?.name ?? null)
@@ -155,7 +158,9 @@ export default function CoursePage({ onCourseNameChange }: CoursePageProps) {
                     )}
                 </aside>
                 <section className="course-section">
-                    <Outlet context={course} />
+                    <div className="course-page-content">
+                        <Outlet context={{ ...course, onStudentsCountChange }} />
+                    </div>
                 </section>
             </div>
         </div>

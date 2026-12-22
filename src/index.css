@@ -3,23 +3,26 @@
 @import '@fontsource/cabin/600.css';
 @import '@fontsource/cabin/700.css';
 
+/*
+ * Palettes. The default is "forest". To try another, change data-theme on <html>
+ * in index.html to "navy" or "ink". Each palette has a light and a dark variant
+ * that follows the OS setting.
+ */
 :root {
-  --text: #596168;
-  --text-h: #202528;
-  --bg: #f1f3f4;
-  --surface: #fff;
-  --surface-raised: #f8f9fa;
-  --border: #dfe3e5;
-  --code-bg: #f4f3ec;
-  --accent: #64748b;
-  --accent-bg: rgba(100, 116, 139, 0.1);
-  --accent-border: rgba(100, 116, 139, 0.4);
-  --social-bg: rgba(244, 243, 236, 0.5);
-
-  --primary: #315ebd;
-  --primary-hover: #284f9f;
-  --link: #315ebd;
-  --focus: #3b82f6;
+  --text: #57544b;
+  --text-h: #1c1b17;
+  --bg: #f5f3ee;
+  --surface: #fdfcf9;
+  --surface-raised: #ece9e1;
+  --border: #d9d4c7;
+  --accent: #1a6350;
+  --accent-bg: rgba(26, 99, 80, 0.1);
+  --accent-border: rgba(26, 99, 80, 0.4);
+  --primary: #1d6b57;
+  --primary-hover: #15513f;
+  --on-primary: #ffffff;
+  --link: #1a6350;
+  --focus: #2a8a70;
   --danger: #b91c1c;
   --danger-solid: #b91c1c;
   --danger-bg: #fee2e2;
@@ -27,6 +30,8 @@
   --success-bg: #dcfce7;
   --warning: #b45309;
   --warning-bg: #fef3c7;
+  --code-bg: #f4f3ec;
+  --social-bg: rgba(244, 243, 236, 0.5);
 
   --sans: 'Cabin', system-ui, 'Segoe UI', Roboto, sans-serif;
   --heading: 'Cabin', system-ui, 'Segoe UI', Roboto, sans-serif;
@@ -49,20 +54,21 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --text: #a7afb3;
-    --text-h: #e7ebed;
-    --bg: #131719;
-    --surface: #191e20;
-    --surface-raised: #202629;
-    --border: #30383b;
-    --code-bg: #1f2028;
-    --accent: #94a3b8;
-    --accent-bg: rgba(148, 163, 184, 0.12);
-    --accent-border: rgba(148, 163, 184, 0.4);
-    --social-bg: rgba(47, 48, 58, 0.5);
+    --text: #aab1a7;
+    --text-h: #eef0ea;
+    --bg: #121512;
+    --surface: #181c18;
+    --surface-raised: #202520;
+    --border: #2f362f;
+    --accent: #6ccdae;
+    --accent-bg: rgba(108, 205, 174, 0.12);
+    --accent-border: rgba(108, 205, 174, 0.4);
+    --primary: #1f7a61;
+    --primary-hover: #278169;
+    --on-primary: #ffffff;
+    --link: #6ccdae;
+    --focus: #5cc7a8;
 
-    --primary-hover: #3d6ed0;
-    --link: #7aa2f0;
     --danger: #f87171;
     --danger-bg: rgba(248, 113, 113, 0.14);
     --success: #4ade80;
@@ -73,6 +79,76 @@
 
   #social .button-icon {
     filter: invert(1) brightness(2);
+  }
+}
+
+:root[data-theme='navy'] {
+  --text: #4a5668;
+  --text-h: #121c33;
+  --bg: #f2f4f8;
+  --surface: #ffffff;
+  --surface-raised: #e8ecf3;
+  --border: #d3dae6;
+  --accent: #1f4f9a;
+  --accent-bg: rgba(31, 79, 154, 0.1);
+  --accent-border: rgba(31, 79, 154, 0.4);
+  --primary: #1f3d6b;
+  --primary-hover: #162d51;
+  --on-primary: #ffffff;
+  --link: #1f4f9a;
+  --focus: #3b6fd6;
+}
+
+:root[data-theme='ink'] {
+  --text: #585853;
+  --text-h: #141412;
+  --bg: #f6f6f4;
+  --surface: #ffffff;
+  --surface-raised: #ecece9;
+  --border: #d9d9d4;
+  --accent: #141412;
+  --accent-bg: rgba(20, 20, 18, 0.1);
+  --accent-border: rgba(20, 20, 18, 0.4);
+  --primary: #1a1a18;
+  --primary-hover: #3a3a36;
+  --on-primary: #ffffff;
+  --link: #141412;
+  --focus: #141412;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='navy'] {
+    --text: #9ea9bd;
+    --text-h: #e8edf6;
+    --bg: #0d121c;
+    --surface: #131a27;
+    --surface-raised: #1a2335;
+    --border: #2a354b;
+    --accent: #8db2ee;
+    --accent-bg: rgba(141, 178, 238, 0.12);
+    --accent-border: rgba(141, 178, 238, 0.4);
+    --primary: #3a64ad;
+    --primary-hover: #416bb5;
+    --on-primary: #ffffff;
+    --link: #8db2ee;
+    --focus: #6f9ceb;
+  }
+
+  :root[data-theme='ink'] {
+    --text: #a8a8a2;
+    --text-h: #f0f0ec;
+    --bg: #0f0f0e;
+    --surface: #171716;
+    --surface-raised: #1f1f1d;
+    --border: #2e2e2b;
+    --accent: #f0f0ec;
+    --accent-bg: rgba(240, 240, 236, 0.12);
+    --accent-border: rgba(240, 240, 236, 0.4);
+    --primary: #f0f0ec;
+    --primary-hover: #d2d2cc;
+    --on-primary: #141412;
+    --link: #f0f0ec;
+    --focus: #f0f0ec;
   }
 }
 

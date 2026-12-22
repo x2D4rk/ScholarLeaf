@@ -98,20 +98,24 @@ export default function CourseList() {
     }
   }, [isLoaded, isSignedIn, user, supabase])
 
-  if (loading) return <p>Loading courses...</p>
-  if (errorMessage) return <p>Could not load courses: {errorMessage}</p>
-  if (courses.length === 0) return <p>No courses yet.</p>
+  let content
+  if (loading) content = <p>Loading courses...</p>
+  else if (errorMessage) content = <p role="alert">Could not load courses: {errorMessage}</p>
+  else if (courses.length === 0) content = <p>No courses yet.</p>
+  else {
+    content = (
+      <section className='course-list-container'>
+        {courses.map((course) => (
+          <CourseCard key={course.id} id={course.id} name={course.name}/>
+        ))}
+      </section>
+    )
+  }
 
   return (
     <>
-        <h1>My Courses</h1>
-        <section className='course-list-container'>
-            {courses.map((course) => (
-            <CourseCard key={course.id} id={course.id} name={course.name}/>
-            ))}
-    
-        </section>
+      <h1>My Courses</h1>
+      {content}
     </>
-   
   )
 }

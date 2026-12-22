@@ -29,16 +29,16 @@
   min-height: 2.5rem;
   padding: 0.55rem 1rem;
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: 6px;
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 0.9rem;
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
 }
 
 .site-nav-auth-button:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -47,10 +47,39 @@
   background: var(--bg);
 }
 
-.site-nav-sign-up {
+.site-nav-sign-in:hover {
+  background: var(--surface-raised);
+}
+
+/* One primary button, used everywhere */
+.site-nav-sign-up,
+.course-assignment-create-trigger,
+.course-assignment-grade-actions button,
+.course-assignment-create-actions button,
+.course-assignment-submission-actions button,
+.course-student-add-trigger,
+.course-student-add button {
+  min-height: 2.5rem;
+  padding: 0.55rem 1.1rem;
   color: #fff;
-  border-color: #2563eb;
-  background: #2563eb;
+  background: var(--primary);
+  border: 1px solid var(--primary);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
 }
 
 .site-nav-course-name {
@@ -116,17 +145,24 @@ main {
 
 .dashboard-panel {
   min-width: 0;
-  padding: 1.25rem;
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-  border-radius: 12px;
 }
 
-.dashboard-courses h1,
-.work-todo-panel h2 {
-  margin: 0 0 1rem;
+.dashboard-courses h1 {
+  margin: 0 0 1.25rem;
   color: var(--text-h);
-  font-size: 1rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.work-todo-panel {
+  padding-left: 1.5rem;
+  border-left: 1px solid var(--border);
+}
+
+.work-todo-panel h2 {
+  margin: 0 0 0.75rem;
+  color: var(--text-h);
+  font-size: 1.1rem;
   font-weight: 600;
 }
 
@@ -150,9 +186,9 @@ main {
 
 .course-card:hover .course-card-name,
 .course-card:focus-visible .course-card-name {
-  color: #3b82f6;
+  color: var(--link);
   text-decoration: underline;
-  text-decoration-color: rgba(59, 130, 246, 0.55);
+  text-decoration-color: color-mix(in srgb, var(--link) 55%, transparent);
   text-underline-offset: 0.2em;
 }
 
@@ -260,6 +296,11 @@ main {
   color: var(--text-h);
 }
 
+.course-sidebar a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
 .course-sidebar a.active {
   color: var(--text-h);
   font-weight: 600;
@@ -271,7 +312,7 @@ main {
   bottom: 0.2rem;
   left: 0;
   width: 3px;
-  background: #3b82f6;
+  background: var(--link);
   content: "";
 }
 
@@ -283,7 +324,7 @@ main {
 
 .course-sidebar-error {
   margin: 0 1rem;
-  color: #ef4444;
+  color: var(--danger);
   font-size: 0.75rem;
 }
 
@@ -300,7 +341,7 @@ main {
 .course-section h2 {
   margin: 0 0 1rem;
   color: var(--text-h);
-  font-size: 1.25rem;
+  font-size: 1.5rem;
   font-weight: 600;
 }
 
@@ -327,21 +368,11 @@ main {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.75rem;
-  padding: 0.6rem 1.2rem;
-  color: #fff;
-  background: #315ebd;
-  border: 1px solid #315ebd;
-  border-radius: 6px;
-  font: inherit;
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
   text-decoration: none;
 }
 
 .course-assignment-create-trigger:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -398,7 +429,7 @@ main {
 
 .course-assignment-grade-score input:focus-visible,
 .course-assignment-grade-actions :focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -410,7 +441,7 @@ main {
 .course-assignment-grade-warning {
   display: block;
   margin-top: 0.25rem;
-  color: #b45309;
+  color: var(--warning);
   font-size: 0.8rem;
 }
 
@@ -421,11 +452,11 @@ main {
 }
 
 .course-assignment-grade-error {
-  color: #b91c1c;
+  color: var(--danger);
 }
 
 .course-assignment-grade-success {
-  color: #15803d;
+  color: var(--success);
 }
 
 .course-assignment-grade-actions {
@@ -433,24 +464,6 @@ main {
   align-items: center;
   gap: 0.75rem;
   padding-top: 0.75rem;
-}
-
-.course-assignment-grade-actions button {
-  min-height: 2.5rem;
-  padding: 0.55rem 1.1rem;
-  color: #fff;
-  background: #315ebd;
-  border: 1px solid #315ebd;
-  border-radius: 6px;
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.course-assignment-grade-actions button:disabled {
-  cursor: not-allowed;
-  opacity: 0.65;
 }
 
 .course-assignment-grade-actions a {
@@ -579,7 +592,7 @@ main {
 
 .course-assignment-create-error {
   margin: 0 0 0.75rem;
-  color: #b91c1c;
+  color: var(--danger);
   font-size: 0.875rem;
 }
 
@@ -589,24 +602,6 @@ main {
   gap: 0.75rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--border);
-}
-
-.course-assignment-create-actions button {
-  min-height: 2.5rem;
-  padding: 0.55rem 1.1rem;
-  color: #fff;
-  background: #315ebd;
-  border: 1px solid #315ebd;
-  border-radius: 6px;
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.course-assignment-create-actions button:disabled {
-  cursor: not-allowed;
-  opacity: 0.65;
 }
 
 .course-assignment-create-actions a {
@@ -622,7 +617,7 @@ main {
 }
 
 .course-assignment-create-form :focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -673,7 +668,7 @@ main {
   width: 0.75rem;
   height: 0.75rem;
   margin: 0.35rem auto 0;
-  background: #315ebd;
+  background: var(--primary);
   border: 2px solid var(--bg);
   border-radius: 50%;
 }
@@ -692,8 +687,8 @@ main {
 .course-assignment-submitted-badge {
   flex: 0 0 auto;
   padding: 0.2rem 0.5rem;
-  color: #15803d;
-  background: #dcfce7;
+  color: var(--success);
+  background: var(--success-bg);
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 600;
@@ -715,12 +710,12 @@ main {
 
 .course-assignment-title-link:hover,
 .course-assignment-title-link:focus-visible {
-  color: #315ebd;
+  color: var(--link);
   text-decoration: underline;
 }
 
 .course-assignment-title-link:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 
@@ -799,7 +794,7 @@ main {
 
 .course-assignment-submission-dropzone.is-dragging {
   background: var(--surface-raised);
-  border-color: #3b82f6;
+  border-color: var(--focus);
 }
 
 .course-assignment-submission-dropzone.is-disabled {
@@ -875,7 +870,7 @@ main {
 
 .course-assignment-submission-browse {
   padding: 0;
-  color: #60a5fa;
+  color: var(--link);
   background: transparent;
   border: 0;
   font: inherit;
@@ -894,30 +889,13 @@ main {
   gap: 0.65rem;
 }
 
-.course-assignment-submission-actions button {
-  min-height: 2.5rem;
-  padding: 0.55rem 1rem;
-  color: #fff;
-  background: #315ebd;
-  border: 0;
-  border-radius: 5px;
-  font: inherit;
-  cursor: pointer;
-}
-
-.course-assignment-submission-actions button:disabled {
-  color: #87919a;
-  background: #222c35;
-  cursor: not-allowed;
-}
-
 .course-assignment-submission-actions span {
   color: var(--text);
   font-size: 0.8rem;
 }
 
 .course-assignment-submission-form :focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -928,11 +906,11 @@ main {
 }
 
 .course-assignment-submission-error {
-  color: #b91c1c;
+  color: var(--danger);
 }
 
 .course-assignment-submission-success {
-  color: #15803d;
+  color: var(--success);
 }
 
 .course-assignment-submission-history {
@@ -976,7 +954,7 @@ main {
   max-width: 10rem;
   overflow: hidden;
   padding: 0.2rem 0.35rem;
-  color: #315ebd;
+  color: var(--link);
   background: var(--surface-raised);
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -989,12 +967,12 @@ main {
 .course-assignment-submission-downloads a:hover,
 .course-assignment-submission-downloads a:focus-visible {
   color: #fff;
-  background: #315ebd;
-  border-color: #315ebd;
+  background: var(--primary);
+  border-color: var(--primary);
 }
 
 .course-assignment-submission-downloads a:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -1026,7 +1004,7 @@ main {
 }
 
 .course-assignment-actions summary:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -1050,7 +1028,7 @@ main {
   align-items: center;
   gap: 0.5rem;
   padding: 0.55rem 0.65rem;
-  color: #c24141;
+  color: var(--danger);
   background: transparent;
   border: 0;
   border-radius: 4px;
@@ -1060,11 +1038,11 @@ main {
 }
 
 .course-assignment-actions-menu button:hover {
-  background: rgba(224, 82, 82, 0.1);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
 }
 
 .course-assignment-actions-menu button:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -1086,7 +1064,7 @@ main {
 }
 
 .course-assignment-grade-menu-link:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -1135,21 +1113,21 @@ main {
 .course-assignment-student:focus-visible {
   z-index: 5;
   color: #fff;
-  background: #315ebd;
-  border-color: #315ebd;
+  background: var(--primary);
+  border-color: var(--primary);
   outline: none;
 }
 
 .course-assignment-student.is-graded {
   color: #fff;
-  background: #315ebd;
-  border-color: #315ebd;
+  background: var(--primary);
+  border-color: var(--primary);
 }
 
 .course-assignment-student.is-submitted,
 .course-assignment-student.is-submitted:hover,
 .course-assignment-student.is-submitted:focus-visible {
-  color: #fff;
+  color: #202528;
   background: #E6A23C;
   border-color: #E6A23C;
 }
@@ -1157,7 +1135,7 @@ main {
 .course-assignment-student.is-past-due:not(.is-graded):not(.is-submitted),
 .course-assignment-student.is-past-due:not(.is-graded):not(.is-submitted):hover,
 .course-assignment-student.is-past-due:not(.is-graded):not(.is-submitted):focus-visible {
-  border-color: #dc2626;
+  border-color: var(--danger);
 }
 
 .course-assignment-student::after {
@@ -1201,10 +1179,8 @@ main {
   position: sticky;
   top: 1rem;
   margin-top: 0.5rem;
-  padding: 1rem;
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  padding: 0 0 0 1.25rem;
+  border-left: 1px solid var(--border);
 }
 
 .course-assignment-legend-panel h3 {
@@ -1228,7 +1204,7 @@ main {
 }
 
 .course-assignment-legend-mark.is-graded {
-  background: #315ebd;
+  background: var(--primary);
 }
 
 .course-assignment-legend-mark.is-to-grade {
@@ -1237,7 +1213,7 @@ main {
 
 .course-assignment-legend-mark.is-missing {
   background: transparent;
-  border: 1px solid #e05252;
+  border: 1px solid var(--danger);
 }
 
 .course-assignment-legend-mark.is-not-submitted {
@@ -1245,13 +1221,13 @@ main {
 }
 
 .course-assignment-roster-error {
-  color: #b91c1c;
+  color: var(--danger);
   font-size: 0.875rem;
 }
 
 .course-assignment-delete-error {
   margin: 0 0 1rem;
-  color: #b91c1c;
+  color: var(--danger);
 }
 
 @media (max-width: 760px) {
@@ -1262,13 +1238,16 @@ main {
 
   .course-assignment-legend-panel {
     grid-row: 1;
-    top: 0.5rem;
+    top: 0;
     z-index: 2;
     display: flex;
     align-items: center;
     gap: 1rem;
     margin: 0;
-    padding: 0.75rem;
+    padding: 0.75rem 0;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    border-left: 0;
   }
 
   .course-assignment-timeline {
@@ -1317,19 +1296,6 @@ main {
 .course-students-header-actions {
   position: relative;
   flex: 0 0 auto;
-}
-
-.course-student-add-trigger {
-  min-height: 2.75rem;
-  padding: 0.6rem 1.2rem;
-  color: #fff;
-  background: #315ebd;
-  border: 1px solid #315ebd;
-  border-radius: 6px;
-  font: inherit;
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .course-student-search {
@@ -1389,7 +1355,7 @@ main {
 }
 
 .course-student-sort-button:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 
@@ -1426,7 +1392,7 @@ main {
 }
 
 .course-student-overview-trigger:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 
@@ -1500,7 +1466,7 @@ main {
 .course-student-menu button {
   width: 100%;
   padding: 0.55rem 0.65rem;
-  color: #e05252;
+  color: var(--danger);
   background: transparent;
   border: 0;
   border-radius: 4px;
@@ -1510,7 +1476,7 @@ main {
 }
 
 .course-student-menu button:hover:not(:disabled) {
-  background: rgba(224, 82, 82, 0.08);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
 }
 
 .course-student-menu button:disabled {
@@ -1546,8 +1512,7 @@ main {
   gap: 0.5rem;
 }
 
-.course-student-add select,
-.course-student-add button {
+.course-student-add select {
   min-height: 2.75rem;
   padding: 0.6rem 0.85rem;
   font: inherit;
@@ -1563,16 +1528,6 @@ main {
   border-radius: 6px;
 }
 
-.course-student-add button {
-  color: #fff;
-  background: #2563eb;
-  border: 1px solid #2563eb;
-  border-radius: 6px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.course-student-add button:disabled,
 .course-student-menu button:disabled {
   cursor: not-allowed;
   opacity: 0.6;
@@ -1585,7 +1540,7 @@ main {
 }
 
 .course-student-error {
-  color: #b91c1c;
+  color: var(--danger);
 }
 
 .course-student-add select:focus-visible,
@@ -1593,7 +1548,7 @@ main {
 .course-student-add-trigger:focus-visible,
 .course-student-menu-trigger:focus-visible,
 .course-student-menu button:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -1637,10 +1592,19 @@ main {
   cursor: pointer;
 }
 
+.course-remove-dialog-actions button:hover:not(:disabled) {
+  background: var(--surface-raised);
+}
+
 .course-remove-dialog-actions .course-remove-dialog-confirm {
   color: #fff;
-  background: #b91c1c;
-  border-color: #b91c1c;
+  background: var(--danger-solid);
+  border-color: var(--danger-solid);
+}
+
+.course-remove-dialog-actions .course-remove-dialog-confirm:hover:not(:disabled) {
+  background: #991b1b;
+  border-color: #991b1b;
 }
 
 .course-remove-dialog-actions button:disabled {
@@ -1649,7 +1613,7 @@ main {
 }
 
 .course-remove-dialog-actions button:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -1704,24 +1668,22 @@ main {
 
 .course-student-overview-header > button:focus-visible,
 .course-student-overview-work a:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
 .course-student-overview-summary {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.75rem;
+  gap: 0.75rem 1.5rem;
   margin-bottom: 1.5rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border);
 }
 
 .course-student-overview-summary > div {
   display: grid;
-  gap: 0.35rem;
-  padding: 0.9rem;
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  gap: 0.2rem;
 }
 
 .course-student-overview-summary span {
@@ -1778,7 +1740,7 @@ main {
 }
 
 .course-student-overview-work a {
-  color: #60a5fa;
+  color: var(--link);
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
@@ -1792,18 +1754,18 @@ main {
 }
 
 .course-student-overview-status.is-graded {
-  color: #15803d;
-  background: #dcfce7;
+  color: var(--success);
+  background: var(--success-bg);
 }
 
 .course-student-overview-status.is-submitted {
-  color: #92400e;
-  background: #fef3c7;
+  color: var(--warning);
+  background: var(--warning-bg);
 }
 
 .course-student-overview-status.is-missing {
-  color: #b91c1c;
-  background: #fee2e2;
+  color: var(--danger);
+  background: var(--danger-bg);
 }
 
 .course-student-overview-status.is-not-submitted {
@@ -1818,27 +1780,7 @@ main {
 }
 
 .work-todo-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 1rem 0 0.5rem;
-  text-align: center;
-}
-
-.work-todo-empty h3,
-.work-todo-empty p {
   margin: 0;
-}
-
-.work-todo-empty h3 {
-  color: var(--text-h);
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-
-.work-todo-empty p {
-  max-width: 32rem;
   color: var(--text);
   line-height: 1.55;
 }
@@ -1856,6 +1798,12 @@ main {
 @media (max-width: 760px) {
   .dashboard-layout {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .work-todo-panel {
+    padding: 1.5rem 0 0;
+    border-top: 1px solid var(--border);
+    border-left: 0;
   }
 
   .course-layout-content {
@@ -1923,4 +1871,34 @@ main {
 .site-nav .cl-avatarBox {
   width: 44px;
   height: 44px;
+}
+.landing {
+  max-width: 36rem;
+  padding-top: 2rem;
+}
+
+.landing h1 {
+  margin: 0 0 1rem;
+  color: var(--text-h);
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.landing p {
+  margin: 0 0 1.5rem;
+  font-size: 1.1rem;
+}
+
+.landing-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

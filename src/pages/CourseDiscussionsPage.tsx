@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useOutletContext } from 'react-router'
-import { useUser } from '@clerk/react'
+import { useSession, useUser } from '@clerk/react'
+import type { RealtimeChannel } from '@supabase/supabase-js'
 import { useSupabase } from '../hooks/useSupabase'
 
 type DiscussionMessage = {
@@ -35,11 +36,13 @@ function getDateLabel(value: string) {
 export default function CourseDiscussionsPage() {
   const { id: courseId } = useOutletContext<{ id: number }>()
   const { user } = useUser()
+  const { session } = useSession()
   const supabase = useSupabase()
   const [messages, setMessages] = useState<DiscussionMessage[]>([])
   const [draft, setDraft] = useState('')
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [liveError, setLiveError] = useState<string | null>(null)
   const [postError, setPostError] = useState<string | null>(null)
   const [posting, setPosting] = useState(false)
   const active = useRef(false)
@@ -79,6 +82,54 @@ export default function CourseDiscussionsPage() {
     }
   }, [loadMessages])
 
+  useEffect(() => {
+    let cancelled = false
+    let channel: RealtimeChannel | null = null
+
+    async function subscribeToMessages() {
+      try {
+        const token = await session?.getToken()
+        if (!token) throw new Error('You must be signed in to receive live messages.')
+        if (cancelled) return
+        await supabase.realtime.setAuth(token)
+        if (cancelled) return
+
+        channel = supabase
+          .channel(`discussions-${courseId}`)
+          .on(
+            'postgres_changes',
+            {
+              event: 'INSERT',
+              schema: 'public',
+              table: 'discussion_messages',
+              filter: `course_id=eq.${courseId}`,
+            },
+            () => void loadMessages(),
+          )
+          .subscribe((status, error) => {
+            if (cancelled) return
+            if (status === 'SUBSCRIBED') {
+              setLiveError(null)
+              void loadMessages()
+            } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+              setLiveError(error?.message ?? 'Connection unavailable.')
+            }
+          })
+      } catch (error) {
+        if (!cancelled) {
+          setLiveError(error instanceof Error ? error.message : 'Could not connect to live updates.')
+        }
+      }
+    }
+
+    void subscribeToMessages()
+
+    return () => {
+      cancelled = true
+      if (channel) void supabase.removeChannel(channel)
+    }
+  }, [courseId, loadMessages, session, supabase])
+
   async function postMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const body = draft.trim()
@@ -104,6 +155,11 @@ export default function CourseDiscussionsPage() {
     <div className="course-discussions">
       <h2 className="course-discussions-title">Discussions</h2>
       <div className="course-discussions-content">
+        {liveError && (
+          <p className="course-discussions-error" role="status">
+            Live updates unavailable: {liveError} Messages will refresh every 15 seconds.
+          </p>
+        )}
         {loadError && (
           <p className="course-discussions-error" role="alert">
             Could not load messages: {loadError}{' '}

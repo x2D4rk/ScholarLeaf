@@ -16,6 +16,18 @@
   --accent-border: rgba(100, 116, 139, 0.4);
   --social-bg: rgba(244, 243, 236, 0.5);
 
+  --primary: #315ebd;
+  --primary-hover: #284f9f;
+  --link: #315ebd;
+  --focus: #3b82f6;
+  --danger: #b91c1c;
+  --danger-solid: #b91c1c;
+  --danger-bg: #fee2e2;
+  --success: #15803d;
+  --success-bg: #dcfce7;
+  --warning: #b45309;
+  --warning-bg: #fef3c7;
+
   --sans: 'Cabin', system-ui, 'Segoe UI', Roboto, sans-serif;
   --heading: 'Cabin', system-ui, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
@@ -48,6 +60,15 @@
     --accent-bg: rgba(148, 163, 184, 0.12);
     --accent-border: rgba(148, 163, 184, 0.4);
     --social-bg: rgba(47, 48, 58, 0.5);
+
+    --primary-hover: #3d6ed0;
+    --link: #7aa2f0;
+    --danger: #f87171;
+    --danger-bg: rgba(248, 113, 113, 0.14);
+    --success: #4ade80;
+    --success-bg: rgba(74, 222, 128, 0.14);
+    --warning: #fbbf24;
+    --warning-bg: rgba(251, 191, 36, 0.14);
   }
 
   #social .button-icon {

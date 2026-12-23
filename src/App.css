@@ -346,17 +346,42 @@ main {
   font-weight: 600;
 }
 
+#root:has(.course-discussions) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.course-route-main:has(.course-discussions),
+.course-section:has(.course-discussions),
+.course-page-content:has(.course-discussions) {
+  min-height: 0;
+}
+
+.course-section:has(.course-discussions),
+.course-page-content:has(.course-discussions) {
+  display: flex;
+}
+
 .course-discussions {
+  display: flex;
   width: min(100%, 48rem);
   min-width: 0;
+  min-height: 0;
+  flex-direction: column;
   margin-inline: auto;
 }
 
 .course-discussions-content {
-  display: flex;
-  min-height: clamp(12rem, 32svh, 18rem);
-  flex-direction: column;
-  justify-content: center;
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.course-discussions-content:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 
 .course-discussions-status {
@@ -387,10 +412,34 @@ main {
 }
 
 .course-discussions-message {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
-  margin-top: 0.5rem;
+  margin-top: 0.1rem;
+  padding: 0.3rem 0.5rem;
+}
+
+.course-discussions-message::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--text-h) 3%, transparent);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+}
+
+.course-discussions-message:focus-within::before {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .course-discussions-message:hover::before {
+    opacity: 1;
+  }
 }
 
 .course-discussions-message.is-own {
@@ -398,13 +447,18 @@ main {
 }
 
 .course-discussions-message.is-grouped {
-  margin-top: 0.15rem;
-  padding-left: 2.25rem;
+  margin-top: 0;
+  padding-top: 0.08rem;
+  padding-left: 2.75rem;
+}
+
+.course-discussions-message.has-grouped-next {
+  padding-bottom: 0.08rem;
 }
 
 .course-discussions-message.is-own.is-grouped {
-  padding-right: 2.25rem;
-  padding-left: 0;
+  padding-right: 2.75rem;
+  padding-left: 0.5rem;
 }
 
 .course-discussions-avatar {
@@ -466,7 +520,73 @@ main {
   background: var(--primary);
 }
 
+.course-discussions-message.is-grouped .course-discussions-bubble {
+  border-top-left-radius: 0.25rem;
+}
+
+.course-discussions-message.has-grouped-next .course-discussions-bubble {
+  border-bottom-left-radius: 0.25rem;
+}
+
+.course-discussions-message.is-own.is-grouped .course-discussions-bubble {
+  border-top-left-radius: 0.9rem;
+  border-top-right-radius: 0.25rem;
+}
+
+.course-discussions-message.is-own.has-grouped-next .course-discussions-bubble {
+  border-bottom-left-radius: 0.9rem;
+  border-bottom-right-radius: 0.25rem;
+}
+
+.course-discussions-delete {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 2rem;
+  align-self: flex-end;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .course-discussions-delete {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .course-discussions.is-shift-pressed .course-discussions-message:hover .course-discussions-delete,
+  .course-discussions-delete:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .course-discussions-delete-hint {
+    display: none;
+  }
+}
+
+.course-discussions-delete:hover {
+  color: var(--danger);
+}
+
+.course-discussions-delete:disabled {
+  cursor: wait;
+}
+
+.course-discussions-delete:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .course-discussions-form {
+  flex: none;
   padding-top: 0.75rem;
   border-top: 1px solid var(--border);
 }
@@ -2018,6 +2138,15 @@ main {
 
   .course-layout-content {
     display: block;
+  }
+
+  .course-layout-content:has(.course-discussions) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .course-section:has(.course-discussions) {
+    flex: 1;
   }
 
   .course-sidebar {

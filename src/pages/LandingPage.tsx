@@ -1,4 +1,5 @@
 import { SignInButton, SignUpButton } from "@clerk/react";
+import { Link } from "react-router";
 
 export default function LandingPage() {
   return (
@@ -20,6 +21,10 @@ export default function LandingPage() {
           </button>
         </SignUpButton>
       </div>
+      <p className="landing-legal">
+        <Link to="/privacy">Privacy Policy</Link>
+        <Link to="/terms">Terms of Service</Link>
+      </p>
     </div>
   )
 }

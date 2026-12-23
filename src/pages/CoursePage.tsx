@@ -185,7 +185,6 @@ export default function CoursePage({ onCourseNameChange }: CoursePageProps) {
                             <li>
                                 <NavLink to="discussions">
                                     <span>Discussions</span>
-                                    <span className="course-sidebar-count">0</span>
                                 </NavLink>
                             </li>
                             <li>

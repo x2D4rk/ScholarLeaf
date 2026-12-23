@@ -409,19 +409,19 @@ export default function CourseAssignmentGradePage() {
                 Blank scores are not saved. Existing grades are left unchanged if their input is blank.
               </p>
               <div className="course-student-table-wrap">
-                <table className="course-student-table course-assignment-grade-table">
+                <table className="course-student-table course-assignment-grade-table" role="table">
                   <caption className="course-assignment-grade-caption">
                     Grades for {assignment.name}
                   </caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Student</th>
-                      <th scope="col">Submissions</th>
-                      <th scope="col">Score</th>
-                      <th scope="col">Percentage</th>
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th scope="col" role="columnheader">Student</th>
+                      <th scope="col" role="columnheader">Submissions</th>
+                      <th scope="col" role="columnheader">Score</th>
+                      <th scope="col" role="columnheader">Percentage</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody role="rowgroup">
                     {students.map((student) => {
                       const rawScore = scoreInputs[student.id] ?? ''
                       const score = rawScore.trim() ? Number(rawScore) : Number.NaN
@@ -432,9 +432,10 @@ export default function CourseAssignmentGradePage() {
                         score > assignment.max_grade
 
                       return (
-                        <tr key={student.id}>
-                          <td>{getStudentName(student)}</td>
-                          <td>
+                        <tr key={student.id} role="row">
+                          <td role="cell">{getStudentName(student)}</td>
+                          <td role="cell">
+                            <span className="mobile-table-label" aria-hidden="true">Submissions</span>
                             {submissionDownloads.get(student.id)?.length ? (
                               <div
                                 className="course-assignment-submission-downloads"
@@ -455,7 +456,8 @@ export default function CourseAssignmentGradePage() {
                               </div>
                             ) : '—'}
                           </td>
-                          <td>
+                          <td role="cell">
+                            <span className="mobile-table-label" aria-hidden="true">Score</span>
                             <div className="course-assignment-grade-score">
                               <input
                                 type="number"
@@ -485,7 +487,8 @@ export default function CourseAssignmentGradePage() {
                               </span>
                             )}
                           </td>
-                          <td>
+                          <td role="cell">
+                            <span className="mobile-table-label" aria-hidden="true">Percentage</span>
                             {validScore
                               ? formatPercentage(score, assignment.max_grade)
                               : '—'}

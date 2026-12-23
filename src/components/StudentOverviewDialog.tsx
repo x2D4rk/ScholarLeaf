@@ -228,18 +228,18 @@ export default function StudentOverviewDialog({
               <p>No assignments in this course yet.</p>
             ) : (
               <div className="course-student-overview-table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">Assignment</th>
-                      <th scope="col">Due</th>
-                      <th scope="col">Status</th>
-                      <th scope="col">Grade</th>
-                      <th scope="col">Latest submission</th>
-                      <th scope="col" aria-label="Actions" />
+                <table role="table">
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th scope="col" role="columnheader">Assignment</th>
+                      <th scope="col" role="columnheader">Due</th>
+                      <th scope="col" role="columnheader">Status</th>
+                      <th scope="col" role="columnheader">Grade</th>
+                      <th scope="col" role="columnheader">Latest submission</th>
+                      <th scope="col" role="columnheader" aria-label="Actions" />
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody role="rowgroup">
                     {assignments.map((assignment) => {
                       const latestSubmission = assignment.submissions[0]
                       const status = assignment.score !== null
@@ -256,24 +256,34 @@ export default function StudentOverviewDialog({
                           : `${assignment.score} / ${assignment.max_grade}`
 
                       return (
-                        <tr key={assignment.id}>
-                          <th scope="row">{assignment.name}</th>
-                          <td>{formatDate(assignment.due_date)}</td>
-                          <td>
+                        <tr key={assignment.id} role="row">
+                          <th scope="row" role="rowheader">{assignment.name}</th>
+                          <td role="cell">
+                            <span className="mobile-table-label" aria-hidden="true">Due</span>
+                            {formatDate(assignment.due_date)}
+                          </td>
+                          <td role="cell">
+                            <span className="mobile-table-label" aria-hidden="true">Status</span>
                             <span className={`course-student-overview-status is-${status.toLowerCase().replaceAll(' ', '-')}`}>
                               {status}
                             </span>
                           </td>
-                          <td>{grade}</td>
-                          <td>
-                            {latestSubmission ? (
-                              <>
-                                <span>{latestSubmission.file_name || 'File submitted'}</span>
-                                <small>{new Date(latestSubmission.submitted_at).toLocaleString()}</small>
-                              </>
-                            ) : '—'}
+                          <td role="cell">
+                            <span className="mobile-table-label" aria-hidden="true">Grade</span>
+                            {grade}
                           </td>
-                          <td>
+                          <td role="cell">
+                            <span className="mobile-table-label" aria-hidden="true">Latest submission</span>
+                            <span>
+                              {latestSubmission ? (
+                                <>
+                                  <span>{latestSubmission.file_name || 'File submitted'}</span>
+                                  <small>{new Date(latestSubmission.submitted_at).toLocaleString()}</small>
+                                </>
+                              ) : '—'}
+                            </span>
+                          </td>
+                          <td role="cell">
                             <Link to={`/Course/${courseId}/assignments/${assignment.id}/grade?studentId=${student.id}`}>
                               Review
                             </Link>

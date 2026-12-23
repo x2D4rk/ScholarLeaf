@@ -1957,6 +1957,10 @@ main {
   overflow-x: auto;
 }
 
+.mobile-table-label {
+  display: none;
+}
+
 .course-student-table {
   width: 100%;
   min-width: 34rem;
@@ -2416,6 +2420,145 @@ main {
 @media (max-width: 760px) {
   body {
     overflow-x: hidden;
+  }
+
+  .course-student-table-wrap,
+  .course-student-overview-table-wrap {
+    overflow-x: visible;
+  }
+
+  .course-student-table,
+  .course-student-table thead,
+  .course-student-table tbody,
+  .course-student-overview-work table,
+  .course-student-overview-work tbody {
+    display: block;
+    min-width: 0;
+  }
+
+  .course-assignment-grade-table caption {
+    display: block;
+  }
+
+  .course-assignment-grade-table thead,
+  .course-student-overview-work thead,
+  .course-student-roster-table thead th:not(:first-child) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .course-student-roster-table thead tr,
+  .course-student-roster-table thead th:first-child {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .course-student-roster-table thead {
+    margin-bottom: 0.75rem;
+  }
+
+  .course-student-roster-table .course-student-sort-button {
+    min-height: 2.5rem;
+  }
+
+  .course-student-table tbody tr,
+  .course-student-overview-work tbody tr {
+    display: grid;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+    padding: 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  .course-student-table tbody tr:hover {
+    background: var(--surface);
+  }
+
+  .course-student-table tbody td,
+  .course-student-overview-work tbody th,
+  .course-student-overview-work tbody td {
+    display: grid;
+    grid-template-columns: minmax(6rem, 0.4fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+  }
+
+  .mobile-table-label {
+    display: block;
+    color: var(--text);
+    font-size: 0.8rem;
+    font-weight: 500;
+  }
+
+  .course-student-roster-table tbody tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .course-student-roster-table tbody td:first-child {
+    grid-column: 1;
+    display: block;
+  }
+
+  .course-student-roster-table tbody td:nth-child(2),
+  .course-student-roster-table tbody td:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .course-student-roster-table tbody .course-student-actions-cell {
+    grid-column: 2;
+    grid-row: 1;
+    display: block;
+    width: auto;
+  }
+
+  .course-assignment-grade-table tbody td:first-child,
+  .course-student-overview-work tbody th {
+    display: block;
+    color: var(--text-h);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .course-assignment-grade-score {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .course-assignment-grade-score input {
+    max-width: 100%;
+    font-size: 1rem;
+  }
+
+  .course-assignment-grade-warning {
+    grid-column: 2;
+  }
+
+  .course-assignment-grade-table .course-assignment-submission-downloads {
+    width: auto;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  .course-assignment-grade-table .course-assignment-submission-downloads a {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .course-student-overview-work tbody td:last-child {
+    display: block;
   }
 
   * {

@@ -15,7 +15,7 @@ export default function NavBar({ courseName }: NavbarProps) {
                 <li>
                     <Link className="site-nav-brand" to="/">
                         <Logo className="site-nav-logo" />
-                        <span>StudentManager</span>
+                        <span>ScholarLeaf</span>
                     </Link>
                 </li>
                 {courseName && <li className="site-nav-course-name">{courseName}</li>}

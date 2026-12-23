@@ -1,9 +1,9 @@
-# StudentManager
+# ScholarLeaf
 
-StudentManager is a web app that helps teachers organize courses and lets
+ScholarLeaf is a web app that helps teachers organize courses and lets
 students keep track of their classwork in one place.
 
-![StudentManager course dashboard](docs/studentmanager-dashboard.png)
+![ScholarLeaf course dashboard](docs/scholarleaf-dashboard.png)
 
 ## Features
 
@@ -19,12 +19,12 @@ students keep track of their classwork in one place.
 
 ## Mobile experience
 
-StudentManager is designed to work well on phones and tablets. Course pages use
+ScholarLeaf is designed to work well on phones and tablets. Course pages use
 touch-friendly controls, responsive navigation, and mobile gestures. Discussions
 support long-press message actions and a composer that adjusts to the on-screen
 keyboard.
 
-StudentManager can also be installed from a supported browser's menu. On iPhone
+ScholarLeaf can also be installed from a supported browser's menu. On iPhone
 or iPad, use Share and then Add to Home Screen. An internet connection is
 required to access courses and classwork; the app displays an offline page when
 it cannot connect. Installation and offline support require HTTPS (or localhost).

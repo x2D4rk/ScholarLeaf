@@ -286,7 +286,7 @@ export default function CourseList() {
             if (event.target === event.currentTarget) closeCourseForm()
           }}
         >
-          <form className="course-create-form" onSubmit={(event) => void saveCourse(event)}>
+          <form className="course-create-form" autoComplete="off" onSubmit={(event) => void saveCourse(event)}>
             <h2 id="create-course-title">{courseToEdit ? 'Edit course' : 'Create a course'}</h2>
             <div className="course-create-fields">
               <div>

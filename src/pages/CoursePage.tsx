@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { NavLink, Outlet, useParams } from 'react-router'
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router'
 import { useUser } from '@clerk/react'
 import { useSupabase } from '../hooks/useSupabase'
 import { ensureStudentRow } from '../utils/ensureStudentRow'
@@ -23,6 +23,8 @@ type CoursePageProps = {
 
 export default function CoursePage({ onCourseNameChange }: CoursePageProps) {
     const { courseId } = useParams()
+    const location = useLocation()
+    const navigate = useNavigate()
     const { isLoaded, isSignedIn, user } = useUser()
     const supabase = useSupabase()
     const isStaff = isStaffRole(user?.publicMetadata.role)
@@ -34,6 +36,15 @@ export default function CoursePage({ onCourseNameChange }: CoursePageProps) {
         students: null,
     })
     const [sectionCountError, setSectionCountError] = useState<string | null>(null)
+    const pageSwipe = useRef<{
+        x: number
+        y: number
+        pointerId: number
+        directionLocked: boolean
+    } | null>(null)
+    const visibleCourseTabs = isStaff
+        ? ['discussions', 'assignments', 'students']
+        : ['discussions', 'assignments']
     const onStudentsCountChange = useCallback((count: number) => {
         setSectionCounts((current) => ({ ...current, students: count }))
     }, [])
@@ -43,6 +54,67 @@ export default function CoursePage({ onCourseNameChange }: CoursePageProps) {
             assignments: current.assignments === null ? null : current.assignments + change,
         }))
     }, [])
+
+    function startPageSwipe(event: PointerEvent<HTMLElement>) {
+        if (
+            event.pointerType === 'mouse' ||
+            !matchMedia('(max-width: 760px)').matches ||
+            event.target instanceof Element && event.target.closest('textarea, dialog')
+        ) return
+
+        const path = location.pathname.replace(/\/+$/, '')
+        if (!visibleCourseTabs.some((tab) => path.endsWith(`/${tab}`))) return
+        pageSwipe.current = {
+            x: event.clientX,
+            y: event.clientY,
+            pointerId: event.pointerId,
+            directionLocked: false,
+        }
+    }
+
+    function movePageSwipe(event: PointerEvent<HTMLElement>) {
+        const start = pageSwipe.current
+        if (!start) return
+        const deltaX = event.clientX - start.x
+        const deltaY = event.clientY - start.y
+
+        if (!start.directionLocked) {
+            if (Math.abs(deltaY) > 12 && Math.abs(deltaY) > Math.abs(deltaX)) {
+                pageSwipe.current = null
+                return
+            }
+            if (Math.abs(deltaX) > 18 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5) {
+                start.directionLocked = true
+                event.currentTarget.setPointerCapture(start.pointerId)
+            }
+        }
+        if (!start.directionLocked) return
+        event.preventDefault()
+    }
+
+    function finishPageSwipe(event: PointerEvent<HTMLElement>) {
+        const start = pageSwipe.current
+        if (!start) return
+        pageSwipe.current = null
+        const deltaX = event.clientX - start.x
+        const path = location.pathname.replace(/\/+$/, '')
+        const currentIndex = visibleCourseTabs.findIndex((tab) => path.endsWith(`/${tab}`))
+        if (currentIndex < 0) {
+            return
+        }
+        const destinationIndex = start.directionLocked && Math.abs(deltaX) >= 70
+            ? currentIndex + (deltaX < 0 ? 1 : -1)
+            : -1
+        const destination = destinationIndex >= 0 && destinationIndex < visibleCourseTabs.length
+            ? visibleCourseTabs[destinationIndex]
+            : null
+
+        if (!destination) {
+            return
+        }
+
+        navigate(`/Course/${courseId}/${destination}`)
+    }
 
     useEffect(() => {
         onCourseNameChange(course?.name ?? null)
@@ -177,7 +249,15 @@ export default function CoursePage({ onCourseNameChange }: CoursePageProps) {
     if (!course) return <p>Course not found.</p>
 
     return (
-        <div className="course-layout">
+        <div
+            className="course-layout"
+            onPointerDown={startPageSwipe}
+            onPointerMove={movePageSwipe}
+            onPointerUp={finishPageSwipe}
+            onPointerCancel={() => {
+                pageSwipe.current = null
+            }}
+        >
             <div className="course-layout-content">
                 <aside className="course-sidebar">
                     <nav className="course-sidebar-nav" aria-label="Course sections">

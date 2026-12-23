@@ -347,7 +347,7 @@ main {
 }
 
 #root:has(.course-discussions) {
-  height: 100dvh;
+  height: var(--discussion-viewport-height, 100dvh);
   min-height: 0;
   overflow: hidden;
 }
@@ -377,6 +377,7 @@ main {
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 
 .course-discussions-content:focus-visible {
@@ -567,8 +568,138 @@ main {
 }
 
 @media (hover: none), (pointer: coarse) {
+  .course-discussions-keyboard-hint,
   .course-discussions-delete-hint {
     display: none;
+  }
+
+  .course-discussions-delete {
+    display: none;
+  }
+
+  .course-discussions-message {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
+  .course-discussions-action-sheet {
+    width: min(100%, 32rem);
+    max-width: none;
+    margin: auto auto 0;
+    padding: 0;
+    color: var(--text-h);
+    background: transparent;
+    border: 0;
+  }
+
+  .course-discussions-action-sheet::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+  }
+
+  .course-discussions-action-sheet-content {
+    padding: 0.65rem max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: 1rem 1rem 0 0;
+  }
+
+  .course-discussions-action-sheet-drag-area {
+    padding: 0.05rem 0 0.45rem;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .course-discussions-action-sheet-drag-area:active {
+    cursor: grabbing;
+  }
+
+  .course-discussions-action-sheet-drag-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .course-discussions-action-sheet-content.is-closing {
+    transition: transform 180ms ease-in;
+  }
+
+  .course-discussions-action-sheet-handle {
+    pointer-events: none;
+  }
+
+  .course-discussions-action-sheet-handle {
+    width: 2.25rem;
+    height: 0.25rem;
+    margin: 0 auto 0.8rem;
+    background: var(--border);
+    border-radius: 999px;
+  }
+
+  .course-discussions-action-sheet h3 {
+    margin: 0 0 0.75rem;
+    font-size: 1rem;
+    text-align: center;
+  }
+
+  .course-discussions-action-sheet-preview {
+    display: grid;
+    gap: 0.2rem;
+    margin-bottom: 0.75rem;
+    padding: 0.75rem;
+    background: var(--surface-raised);
+    border-radius: 0.5rem;
+  }
+
+  .course-discussions-action-sheet-preview strong,
+  .course-discussions-action-sheet-preview time {
+    font-size: 0.75rem;
+  }
+
+  .course-discussions-action-sheet-preview time {
+    color: var(--text);
+  }
+
+  .course-discussions-action-sheet-preview p {
+    display: -webkit-box;
+    margin: 0.25rem 0 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    white-space: pre-wrap;
+  }
+
+  .course-discussions-action-sheet-content > button {
+    display: block;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.7rem 1rem;
+    color: var(--text-h);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.55rem;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .course-discussions-action-sheet-content > button + button {
+    margin-top: 0.5rem;
+  }
+
+  .course-discussions-action-sheet-content > .course-discussions-action-sheet-delete {
+    color: var(--danger);
+  }
+
+  .course-discussions-action-sheet-content > .course-discussions-action-sheet-cancel {
+    margin-top: 0.75rem;
+    background: var(--surface-raised);
+  }
+
+  .course-discussions-bubble {
+    user-select: text;
   }
 }
 
@@ -618,7 +749,8 @@ main {
   font: inherit;
   font-size: 0.85rem;
   line-height: 1.4;
-  resize: vertical;
+  overflow-y: auto;
+  resize: none;
 }
 
 .course-discussions-form button[type="submit"] {
@@ -2104,6 +2236,50 @@ main {
 }
 
 @media (max-width: 760px) {
+  body {
+    overflow-x: hidden;
+  }
+
+  .site-nav {
+    flex: 0 0 auto;
+    padding: 0.45rem 0.75rem;
+  }
+
+  .site-nav ul {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.5rem;
+  }
+
+  .site-nav-brand {
+    gap: 0;
+  }
+
+  .site-nav-brand > span {
+    display: none;
+  }
+
+  .site-nav-course-name {
+    max-width: none;
+    overflow: hidden;
+    font-size: 0.95rem;
+    text-overflow: ellipsis;
+  }
+
+  .site-nav-actions {
+    gap: 0.4rem;
+  }
+
+  .site-nav-auth-button {
+    min-height: 2.75rem;
+    padding: 0.6rem 0.7rem;
+    font-size: 0.85rem;
+  }
+
+  main {
+    width: calc(100% - 1.5rem);
+    padding: 1.25rem 0 2.5rem;
+  }
+
   .dashboard-layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2115,13 +2291,153 @@ main {
   }
 
   .course-layout-content {
-    grid-template-columns: 10rem minmax(0, 1fr);
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+  }
+
+  .course-sidebar {
+    flex: 0 0 auto;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .course-sidebar-nav ul {
+    flex-direction: row;
+    padding: 0.35rem 0.5rem;
+  }
+
+  .course-sidebar-nav li {
+    flex: 1 1 7rem;
+  }
+
+  .course-sidebar a {
+    min-height: 2.75rem;
+    justify-content: center;
+    padding: 0.55rem 0.75rem;
+    white-space: nowrap;
+  }
+
+  .course-sidebar a.active::before {
+    top: auto;
+    right: 0.75rem;
+    bottom: 0;
+    left: 0.75rem;
+    width: auto;
+    height: 3px;
+  }
+
+  .course-sidebar-error {
+    margin: 0;
+    padding: 0 0.75rem 0.5rem;
+  }
+
+  .course-section {
+    min-height: 0;
+    flex: 1;
+    padding: 1rem 0.75rem;
+  }
+
+  .course-layout,
+  .course-page-content {
+    touch-action: pan-y;
+  }
+
+  .course-page-content {
+    width: 100%;
+  }
+
+  .course-discussions-title {
+    margin-bottom: 0.6rem;
+  }
+
+  .course-discussions-list {
+    padding-right: 0.15rem;
+  }
+
+  .course-discussions-bubble-wrap {
+    max-width: 88%;
+  }
+
+  .course-discussions-form {
+    padding-top: 0.55rem;
+    padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+  }
+
+  .course-discussions-compose {
+    padding: 0.25rem;
+  }
+
+  .course-discussions-form textarea {
+    min-height: 2.5rem;
+    padding: 0.55rem 0.65rem;
+    font-size: 1rem;
+  }
+
+  .course-discussions-form button[type="submit"] {
+    min-height: 2.5rem;
+  }
+
+  .course-discussions-hint {
+    margin-top: 0.3rem;
+  }
+
+  .course-assignments-header,
+  .course-students-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .course-assignment-title-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .course-assignment-details h3,
+  .course-assignment-title-link {
+    overflow-wrap: anywhere;
+  }
+
+  .course-assignment-submission-limit-controls {
+    flex-wrap: wrap;
+  }
+
+  .course-student-add {
+    max-width: calc(100vw - 1.5rem);
+  }
+
+  .course-remove-dialog-actions {
+    flex-wrap: wrap;
+  }
+
+  .course-remove-dialog-actions button {
+    min-height: 2.75rem;
+  }
+
+  .course-student-overview-dialog {
+    max-height: calc(100dvh - 1rem);
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    touch-action: manipulation;
+  }
+
+  .course-assignment-create-form input,
+  .course-assignment-create-form textarea,
+  .course-student-add select,
+  .course-student-search {
+    font-size: 1rem;
   }
 }
 
 @media (max-width: 480px) {
   main {
-    width: calc(100% - 2rem);
+    width: calc(100% - 1rem);
+    padding-top: 1rem;
   }
 
   .course-student-overview-dialog {
@@ -2136,32 +2452,12 @@ main {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .course-layout-content {
-    display: block;
-  }
-
-  .course-layout-content:has(.course-discussions) {
-    display: flex;
-    flex-direction: column;
-  }
-
   .course-section:has(.course-discussions) {
     flex: 1;
   }
 
-  .course-sidebar {
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .course-sidebar-nav ul {
-    flex-direction: row;
-    flex-wrap: wrap;
-    padding: 0.5rem;
-  }
-
   .course-sidebar-nav li {
-    flex: 1 1 auto;
+    flex-basis: 6.5rem;
   }
 
   .course-sidebar a {
@@ -2169,9 +2465,134 @@ main {
   }
 
   .course-section {
-    padding: 1rem;
+    padding: 0.75rem 0.5rem;
   }
 
+  .course-sidebar-count {
+    font-size: 0.8rem;
+  }
+
+  .course-discussions {
+    width: 100%;
+  }
+
+  .course-discussions-message {
+    padding-right: 0.25rem;
+    padding-left: 0.25rem;
+  }
+
+  .course-discussions-message.is-grouped {
+    padding-left: 2.5rem;
+  }
+
+  .course-discussions-message.is-own.is-grouped {
+    padding-right: 2.5rem;
+    padding-left: 0.25rem;
+  }
+
+  .course-discussions-bubble-wrap {
+    max-width: 86%;
+  }
+
+  .course-discussions-meta {
+    font-size: 0.68rem;
+  }
+
+  .course-discussions-bubble {
+    padding: 0.45rem 0.65rem;
+    font-size: 0.9rem;
+  }
+
+  .course-discussions-delete {
+    width: 2.5rem;
+    height: 2.5rem;
+    flex-basis: 2.5rem;
+  }
+
+  .course-assignments-header > div,
+  .course-students-header-actions {
+    width: 100%;
+  }
+
+  .course-assignment-create-trigger,
+  .course-student-add-trigger {
+    width: 100%;
+    min-height: 2.75rem;
+  }
+
+  .course-student-add {
+    right: auto;
+    left: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .course-student-add-controls,
+  .course-assignment-create-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .course-student-add-controls button {
+    min-height: 2.75rem;
+  }
+
+  .course-assignment-timeline-item {
+    min-height: 0;
+  }
+
+  .course-assignment-details {
+    padding-bottom: 1.5rem;
+  }
+
+  .course-assignment-actions-menu {
+    right: 0;
+    left: auto;
+  }
+
+  .course-assignment-submission-limit-controls > input {
+    width: 100%;
+  }
+
+  .course-assignment-create-actions,
+  .course-assignment-grade-actions {
+    flex-wrap: wrap;
+  }
+
+  .course-assignment-create-actions button,
+  .course-assignment-grade-actions button {
+    min-height: 2.75rem;
+  }
+
+  .course-assignment-submission-page {
+    padding-top: 0.25rem;
+  }
+
+  .course-assignment-submission-file-row {
+    align-items: flex-start;
+  }
+
+  .course-remove-dialog {
+    width: calc(100vw - 1rem);
+    padding: 1.1rem;
+  }
+
+  .course-remove-dialog-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .landing {
+    padding-top: 0.75rem;
+  }
+
+  .landing h1 {
+    font-size: 1.75rem;
+  }
+
+  .landing-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .site-nav-logo {

@@ -24,6 +24,11 @@ touch-friendly controls, responsive navigation, and mobile gestures. Discussions
 support long-press message actions and a composer that adjusts to the on-screen
 keyboard.
 
+StudentManager can also be installed from a supported browser's menu. On iPhone
+or iPad, use Share and then Add to Home Screen. An internet connection is
+required to access courses and classwork; the app displays an offline page when
+it cannot connect. Installation and offline support require HTTPS (or localhost).
+
 ## Technology
 
 - React

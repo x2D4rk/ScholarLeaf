@@ -39,6 +39,7 @@ export default function CourseStudentsPage() {
   const cached = studentsCache.get(courseId)
   const [students, setStudents] = useState<Student[]>(cached?.students ?? [])
   const [availableStudents, setAvailableStudents] = useState<Student[]>([])
+  const [loadingAvailableStudents, setLoadingAvailableStudents] = useState(false)
   const [currentGrades, setCurrentGrades] = useState<Map<number, number>>(
     () => cached?.currentGrades ?? new Map(),
   )
@@ -47,7 +48,6 @@ export default function CourseStudentsPage() {
   const [actionError, setActionError] = useState<string | null>(null)
   const [removeError, setRemoveError] = useState<string | null>(null)
   const [selectedStudentId, setSelectedStudentId] = useState('')
-  const [addQuery, setAddQuery] = useState('')
   const [addingStudent, setAddingStudent] = useState(false)
   const [removingStudentId, setRemovingStudentId] = useState<number | null>(null)
   const [studentToRemove, setStudentToRemove] = useState<Student | null>(null)
@@ -151,32 +151,39 @@ export default function CourseStudentsPage() {
     if (!loading) studentsCache.set(courseId, { students, currentGrades })
   }, [courseId, currentGrades, loading, students])
 
-  // Students are looked up by name instead of listing everyone in the system.
   useEffect(() => {
-    const term = addQuery.trim()
-    if (!addStudentOpen || term.length < 2) return
+    if (!addStudentOpen) return
 
     let cancelled = false
-    const timer = window.setTimeout(async () => {
-      const { data, error } = await supabase.rpc('search_students', { term })
+    async function loadAvailableStudents() {
+      setLoadingAvailableStudents(true)
+      setActionError(null)
+      const result = await fetchAll<Student>((from, to) =>
+        supabase
+          .from('students')
+          .select('id, first_name, last_name')
+          .order('last_name')
+          .order('first_name')
+          .range(from, to),
+      )
 
       if (cancelled) return
-      if (error) {
-        setActionError(`Could not search students: ${error.message}`)
+      setLoadingAvailableStudents(false)
+      if (result.error) {
+        setAvailableStudents([])
+        setActionError(`Could not load students: ${result.error.message}`)
         return
       }
       const enrolledIds = new Set(students.map(({ id }) => id))
-      setAvailableStudents(((data ?? []) as Student[]).filter(({ id }) => !enrolledIds.has(id)))
-    }, 250)
+      setAvailableStudents(result.data.filter(({ id }) => !enrolledIds.has(id)))
+    }
+
+    void loadAvailableStudents()
 
     return () => {
       cancelled = true
-      window.clearTimeout(timer)
     }
-  }, [addQuery, addStudentOpen, students, supabase])
-
-  const searchActive = addStudentOpen && addQuery.trim().length >= 2
-  const selectableStudents = searchActive ? availableStudents : []
+  }, [addStudentOpen, students, supabase])
 
   useLayoutEffect(() => {
     if (openMenuStudentId === null) return
@@ -258,7 +265,6 @@ export default function CourseStudentsPage() {
     )
     setStudents(updatedStudents)
     setAvailableStudents([])
-    setAddQuery('')
     setSelectedStudentId('')
     setAddStudentOpen(false)
     onStudentsCountChange(updatedStudents.length)
@@ -332,27 +338,16 @@ export default function CourseStudentsPage() {
             </button>
             {addStudentOpen && (
               <div id="course-student-add" className="course-student-add">
-                <label htmlFor="course-student-lookup">Add an existing student</label>
-                <input
-                  id="course-student-lookup"
-                  type="search"
-                  placeholder="Search by name (2+ letters)"
-                  value={addQuery}
-                  onChange={(event) => {
-                    setAddQuery(event.target.value)
-                    setSelectedStudentId('')
-                  }}
-                  disabled={addingStudent}
-                />
+                <label htmlFor="course-student-select">Add an existing student</label>
                 <div className="course-student-add-controls">
                   <select
                     id="course-student-select"
                     value={selectedStudentId}
                     onChange={(event) => setSelectedStudentId(event.target.value)}
-                    disabled={addingStudent || selectableStudents.length === 0}
+                    disabled={addingStudent || loadingAvailableStudents || availableStudents.length === 0}
                   >
                     <option value="">Select a student</option>
-                    {selectableStudents.map((student) => (
+                    {availableStudents.map((student) => (
                       <option key={student.id} value={student.id}>
                         {getStudentName(student)}
                       </option>
@@ -366,8 +361,8 @@ export default function CourseStudentsPage() {
                     {addingStudent ? 'Adding...' : 'Add student'}
                   </button>
                 </div>
-                {addQuery.trim().length >= 2 && selectableStudents.length === 0 && (
-                  <p className="course-student-add-note">No matching students are available to add.</p>
+                {!loadingAvailableStudents && availableStudents.length === 0 && !actionError && (
+                  <p className="course-student-add-note">No students are available to add.</p>
                 )}
               </div>
             )}

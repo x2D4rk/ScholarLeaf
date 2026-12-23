@@ -24,15 +24,25 @@ type Student = {
   last_name: string
 }
 
+type StudentsCache = {
+  students: Student[]
+  currentGrades: Map<number, number>
+}
+
+const studentsCache = new Map<number, StudentsCache>()
+
 export default function CourseStudentsPage() {
   const course = useOutletContext<Course>()
   const courseId = course.id
   const onStudentsCountChange = course.onStudentsCountChange
   const supabase = useSupabase()
-  const [students, setStudents] = useState<Student[]>([])
+  const cached = studentsCache.get(courseId)
+  const [students, setStudents] = useState<Student[]>(cached?.students ?? [])
   const [availableStudents, setAvailableStudents] = useState<Student[]>([])
-  const [currentGrades, setCurrentGrades] = useState<Map<number, number>>(() => new Map())
-  const [loading, setLoading] = useState(true)
+  const [currentGrades, setCurrentGrades] = useState<Map<number, number>>(
+    () => cached?.currentGrades ?? new Map(),
+  )
+  const [loading, setLoading] = useState(!cached)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [removeError, setRemoveError] = useState<string | null>(null)
@@ -63,10 +73,8 @@ export default function CourseStudentsPage() {
     let cancelled = false
 
     async function loadStudents() {
-      setLoading(true)
+      if (!studentsCache.has(courseId)) setLoading(true)
       setErrorMessage(null)
-      setStudents([])
-      setCurrentGrades(new Map())
 
       const [enrollmentsResult, assignmentsResult] = await Promise.all([
         fetchAll<{ student_id: number; students: Student | Student[] }>((from, to) =>
@@ -138,6 +146,10 @@ export default function CourseStudentsPage() {
       cancelled = true
     }
   }, [courseId, onStudentsCountChange, supabase])
+
+  useEffect(() => {
+    if (!loading) studentsCache.set(courseId, { students, currentGrades })
+  }, [courseId, currentGrades, loading, students])
 
   // Students are looked up by name instead of listing everyone in the system.
   useEffect(() => {
@@ -371,9 +383,7 @@ export default function CourseStudentsPage() {
         onChange={(event) => setSearchQuery(event.target.value)}
       />
       {actionError && <p className="course-student-error" role="alert">{actionError}</p>}
-      {loading ? (
-        <p>Loading students...</p>
-      ) : errorMessage ? (
+      {loading ? null : errorMessage ? (
         <p>Could not load students: {errorMessage}</p>
       ) : students.length === 0 ? (
         <p>No students enrolled in this course yet.</p>

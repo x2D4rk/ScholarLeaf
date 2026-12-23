@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import { useOutletContext } from 'react-router'
 import { useSession, useUser } from '@clerk/react'
 import type { RealtimeChannel } from '@supabase/supabase-js'
@@ -13,6 +21,12 @@ type DiscussionMessage = {
 }
 
 const MESSAGE_LIMIT = 4000
+const discussionCache = new Map<number, DiscussionMessage[]>()
+const localTimeFormatter = new Intl.DateTimeFormat(undefined, {
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZoneName: 'short',
+})
 
 function areMessagesGrouped(previous: DiscussionMessage | undefined, current: DiscussionMessage) {
   if (!previous || previous.author_id !== current.author_id) return false
@@ -41,15 +55,21 @@ function getDateLabel(value: string) {
   return date.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })
 }
 
+function formatLocalTime(value: string) {
+  return localTimeFormatter.format(new Date(value))
+}
+
 export default function CourseDiscussionsPage() {
   const { id: courseId, teacher_id: teacherId, isStaff } =
     useOutletContext<{ id: number; teacher_id: string; isStaff: boolean }>()
   const { user } = useUser()
   const { session } = useSession()
   const supabase = useSupabase()
-  const [messages, setMessages] = useState<DiscussionMessage[]>([])
+  const [messages, setMessages] = useState<DiscussionMessage[]>(
+    () => discussionCache.get(courseId) ?? [],
+  )
   const [draft, setDraft] = useState('')
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => !discussionCache.has(courseId))
   const [loadError, setLoadError] = useState<string | null>(null)
   const [liveError, setLiveError] = useState<string | null>(null)
   const [postError, setPostError] = useState<string | null>(null)
@@ -58,13 +78,20 @@ export default function CourseDiscussionsPage() {
   const [posting, setPosting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [deletingMessageId, setDeletingMessageId] = useState<number | null>(null)
+  const [actionMessage, setActionMessage] = useState<DiscussionMessage | null>(null)
   const [shiftPressed, setShiftPressed] = useState(false)
+  const [actionSheetOffset, setActionSheetOffset] = useState(0)
+  const [actionSheetClosing, setActionSheetClosing] = useState(false)
   const active = useRef(false)
   const requestId = useRef(0)
   const messageInput = useRef<HTMLTextAreaElement>(null)
   const focusAfterPost = useRef(false)
   const messageArea = useRef<HTMLDivElement>(null)
   const followMessages = useRef(true)
+  const holdTimer = useRef<number | null>(null)
+  const holdOrigin = useRef<{ x: number; y: number } | null>(null)
+  const actionSheet = useRef<HTMLDialogElement>(null)
+  const actionSheetSwipe = useRef<{ y: number; pointerId: number } | null>(null)
   const canDeleteMessages = isStaff && user?.id === teacherId
 
   useEffect(() => {
@@ -83,6 +110,32 @@ export default function CourseDiscussionsPage() {
     const area = messageArea.current
     if (area && followMessages.current) area.scrollTop = area.scrollHeight
   }, [messages])
+
+  useLayoutEffect(() => {
+    const input = messageInput.current
+    if (!input) return
+    input.style.height = 'auto'
+    const minimumHeight = Number.parseFloat(getComputedStyle(input).minHeight)
+    const twoLineHeight = minimumHeight + Number.parseFloat(getComputedStyle(input).lineHeight)
+    if (input.scrollHeight > twoLineHeight) {
+      input.style.height = `${Math.min(input.scrollHeight, 160)}px`
+    }
+  }, [draft])
+
+  useEffect(() => () => {
+    if (holdTimer.current !== null) window.clearTimeout(holdTimer.current)
+  }, [])
+
+  useEffect(() => {
+    const dialog = actionSheet.current
+    if (!dialog) return
+    if (actionMessage && !dialog.open) {
+      setActionSheetClosing(false)
+      setActionSheetOffset(0)
+      dialog.showModal()
+    }
+    if (!actionMessage && dialog.open) dialog.close()
+  }, [actionMessage])
 
   useEffect(() => {
     if (!posting && focusAfterPost.current) {
@@ -126,7 +179,9 @@ export default function CourseDiscussionsPage() {
     if (error) {
       setLoadError(error.message)
     } else {
-      setMessages((data ?? []).reverse())
+      const nextMessages = (data ?? []).reverse()
+      discussionCache.set(courseId, nextMessages)
+      setMessages(nextMessages)
       setLoadError(null)
     }
     setLoading(false)
@@ -229,6 +284,17 @@ export default function CourseDiscussionsPage() {
     await loadMessages()
   }
 
+  function closeActionSheet(force = false) {
+    if ((!force && deletingMessageId !== null) || actionSheetClosing) return
+    setActionSheetClosing(true)
+    setActionSheetOffset(window.innerHeight)
+    window.setTimeout(() => {
+      setActionMessage(null)
+      setActionSheetOffset(0)
+      setActionSheetClosing(false)
+    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180)
+  }
+
   async function deleteMessage(messageId: number) {
     if (deletingMessageId !== null) return
 
@@ -253,8 +319,71 @@ export default function CourseDiscussionsPage() {
     }
 
     requestId.current++
-    setMessages((current) => current.filter((message) => message.id !== messageId))
+    setMessages((current) => {
+      const nextMessages = current.filter((message) => message.id !== messageId)
+      discussionCache.set(courseId, nextMessages)
+      return nextMessages
+    })
+    closeActionSheet(true)
     await loadMessages()
+  }
+
+  function startActionSheetSwipe(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.pointerType === 'mouse' || deletingMessageId !== null) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    actionSheetSwipe.current = { y: event.clientY, pointerId: event.pointerId }
+    setActionSheetClosing(false)
+  }
+
+  function moveActionSheetSwipe(event: ReactPointerEvent<HTMLDivElement>) {
+    const start = actionSheetSwipe.current
+    if (!start || start.pointerId !== event.pointerId) return
+    setActionSheetOffset(Math.max(0, event.clientY - start.y))
+  }
+
+  function finishActionSheetSwipe(event: ReactPointerEvent<HTMLDivElement>) {
+    const start = actionSheetSwipe.current
+    if (!start || start.pointerId !== event.pointerId) return
+    actionSheetSwipe.current = null
+    if (event.clientY - start.y > 80) {
+      closeActionSheet()
+    } else {
+      setActionSheetClosing(true)
+      setActionSheetOffset(0)
+      window.setTimeout(() => setActionSheetClosing(false), 180)
+    }
+  }
+
+  function startMobileMessageActions(
+    message: DiscussionMessage,
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) {
+    if (!canDeleteMessages || event.pointerType === 'mouse' || event.target instanceof Element && event.target.closest('button')) return
+    holdOrigin.current = { x: event.clientX, y: event.clientY }
+    if (holdTimer.current !== null) window.clearTimeout(holdTimer.current)
+    holdTimer.current = window.setTimeout(() => {
+      holdOrigin.current = null
+      navigator.vibrate?.(10)
+      setDeleteError(null)
+      setActionMessage(message)
+    }, 450)
+  }
+
+  function cancelMobileDeleteHold() {
+    if (holdTimer.current !== null) {
+      window.clearTimeout(holdTimer.current)
+      holdTimer.current = null
+    }
+    holdOrigin.current = null
+  }
+
+  function moveDuringMobileHold(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!holdOrigin.current) return
+    const distance = Math.hypot(
+      event.clientX - holdOrigin.current.x,
+      event.clientY - holdOrigin.current.y,
+    )
+    if (distance > 10) cancelMobileDeleteHold()
   }
 
   return (
@@ -287,9 +416,7 @@ export default function CourseDiscussionsPage() {
             <button type="button" onClick={() => void loadMessages()}>Try again</button>
           </p>
         )}
-        {loading ? (
-          <p className="course-discussions-status">Loading messages...</p>
-        ) : messages.length === 0 && !loadError ? (
+        {loading ? null : messages.length === 0 && !loadError ? (
           <p className="course-discussions-status">No messages yet. Start the conversation!</p>
         ) : (
           <ol className="course-discussions-list" aria-label="Discussion messages">
@@ -305,7 +432,20 @@ export default function CourseDiscussionsPage() {
               return (
                 <li key={message.id}>
                   {newDay && <div className="course-discussions-date">{getDateLabel(message.created_at)}</div>}
-                  <div className={`course-discussions-message${isOwn ? ' is-own' : ''}${grouped ? ' is-grouped' : ''}${hasGroupedNext ? ' has-grouped-next' : ''}`}>
+                  <div
+                    className={`course-discussions-message${isOwn ? ' is-own' : ''}${grouped ? ' is-grouped' : ''}${hasGroupedNext ? ' has-grouped-next' : ''}`}
+                    onPointerDown={(event) => startMobileMessageActions(message, event)}
+                    onPointerMove={moveDuringMobileHold}
+                    onPointerUp={cancelMobileDeleteHold}
+                    onPointerCancel={cancelMobileDeleteHold}
+                    onPointerLeave={(event) => {
+                      if (event.pointerType === 'mouse') return
+                      cancelMobileDeleteHold()
+                    }}
+                    onContextMenu={(event) => {
+                      if (matchMedia('(hover: none), (pointer: coarse)').matches) event.preventDefault()
+                    }}
+                  >
                     {!grouped && (
                       <span className={`course-discussions-avatar color-${getAvatarColor(message.author_id)}`} aria-hidden="true">
                         {getInitials(message.author_name)}
@@ -315,7 +455,7 @@ export default function CourseDiscussionsPage() {
                       <div className={`course-discussions-meta${grouped ? ' is-visually-hidden' : ''}`}>
                         <strong>{isOwn ? 'You' : message.author_name}</strong>
                         <time dateTime={message.created_at}>
-                          {date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
+                          {formatLocalTime(message.created_at)}
                         </time>
                       </div>
                       <p className="course-discussions-bubble">{message.body}</p>
@@ -393,6 +533,78 @@ export default function CourseDiscussionsPage() {
           <p className="course-discussions-hint course-discussions-delete-hint">Shift + hover to delete</p>
         )}
       </form>
+      <dialog
+        ref={actionSheet}
+        className="course-discussions-action-sheet"
+        aria-labelledby="discussion-message-actions-title"
+        onCancel={(event) => {
+          event.preventDefault()
+          closeActionSheet()
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closeActionSheet()
+        }}
+      >
+        {actionMessage && (
+          <div
+            className={`course-discussions-action-sheet-content${actionSheetClosing ? ' is-closing' : ''}`}
+            style={{ transform: actionSheetOffset ? `translateY(${actionSheetOffset}px)` : undefined }}
+          >
+            <div
+              className="course-discussions-action-sheet-drag-area"
+              onPointerDown={startActionSheetSwipe}
+              onPointerMove={moveActionSheetSwipe}
+              onPointerUp={finishActionSheetSwipe}
+              onPointerCancel={() => {
+                actionSheetSwipe.current = null
+                setActionSheetClosing(true)
+                setActionSheetOffset(0)
+              }}
+            >
+              <div className="course-discussions-action-sheet-handle" aria-hidden="true" />
+              <span className="course-discussions-action-sheet-drag-label">Swipe down to close</span>
+            </div>
+            <h3 id="discussion-message-actions-title">Message actions</h3>
+            <div className="course-discussions-action-sheet-preview">
+              <strong>{actionMessage.author_name}</strong>
+              <time dateTime={actionMessage.created_at}>{formatLocalTime(actionMessage.created_at)}</time>
+              <p>{actionMessage.body}</p>
+            </div>
+            {deleteError && <p className="course-discussions-error" role="alert">{deleteError}</p>}
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(actionMessage.body)
+                  closeActionSheet()
+                } catch (error) {
+                  console.error('Could not copy discussion message:', error)
+                  setDeleteError('Could not copy this message. Check clipboard permissions and try again.')
+                }
+              }}
+              disabled={deletingMessageId !== null}
+            >
+              Copy message
+            </button>
+            <button
+              type="button"
+              className="course-discussions-action-sheet-delete"
+              onClick={() => void deleteMessage(actionMessage.id)}
+              disabled={deletingMessageId !== null}
+            >
+              {deletingMessageId === actionMessage.id ? 'Deleting...' : 'Delete message'}
+            </button>
+            <button
+              type="button"
+              className="course-discussions-action-sheet-cancel"
+              onClick={() => closeActionSheet()}
+              disabled={deletingMessageId !== null}
+            >
+              Cancel
+            </button>
+          </div>
+        )}
+      </dialog>
     </div>
   )
 }

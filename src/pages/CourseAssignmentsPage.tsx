@@ -38,6 +38,16 @@ type SubmissionStatus = {
   assignment_id: number
 }
 
+type AssignmentsCache = {
+  assignments: Assignment[]
+  students: Student[]
+  submittedAssignmentIds: Set<number>
+  gradedStudentIdsByAssignment: Map<number, Set<number>>
+  submittedStudentIdsByAssignment: Map<number, Set<number>>
+}
+
+const assignmentsCache = new Map<number, AssignmentsCache>()
+
 function getDueDateDate(value: string) {
   const [year, month, day] = value.slice(0, 10).split('-').map(Number)
   return new Date(year, month - 1, day)
@@ -82,14 +92,17 @@ export default function CourseAssignmentsPage() {
   const course = useOutletContext<Course>()
   const { isLoaded, isSignedIn, user } = useUser()
   const supabase = useSupabase()
-  const [assignments, setAssignments] = useState<Assignment[]>([])
-  const [students, setStudents] = useState<Student[]>([])
-  const [submittedAssignmentIds, setSubmittedAssignmentIds] = useState<Set<number>>(() => new Set())
+  const cached = assignmentsCache.get(course.id)
+  const [assignments, setAssignments] = useState<Assignment[]>(cached?.assignments ?? [])
+  const [students, setStudents] = useState<Student[]>(cached?.students ?? [])
+  const [submittedAssignmentIds, setSubmittedAssignmentIds] = useState<Set<number>>(
+    () => cached?.submittedAssignmentIds ?? new Set(),
+  )
   const [gradedStudentIdsByAssignment, setGradedStudentIdsByAssignment] =
-    useState<Map<number, Set<number>>>(() => new Map())
+    useState<Map<number, Set<number>>>(() => cached?.gradedStudentIdsByAssignment ?? new Map())
   const [submittedStudentIdsByAssignment, setSubmittedStudentIdsByAssignment] =
-    useState<Map<number, Set<number>>>(() => new Map())
-  const [loading, setLoading] = useState(true)
+    useState<Map<number, Set<number>>>(() => cached?.submittedStudentIdsByAssignment ?? new Map())
+  const [loading, setLoading] = useState(!cached)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [rosterError, setRosterError] = useState<string | null>(null)
   const [gradeStatusError, setGradeStatusError] = useState<string | null>(null)
@@ -103,7 +116,7 @@ export default function CourseAssignmentsPage() {
     let cancelled = false
 
     async function loadAssignments() {
-      setLoading(true)
+      if (!assignmentsCache.has(course.id)) setLoading(true)
       setErrorMessage(null)
       setRosterError(null)
       setGradeStatusError(null)
@@ -124,9 +137,6 @@ export default function CourseAssignmentsPage() {
 
       const loadedAssignments = assignmentsResult.data ?? []
       setAssignments(loadedAssignments)
-      setGradedStudentIdsByAssignment(new Map())
-      setSubmittedStudentIdsByAssignment(new Map())
-      setSubmittedAssignmentIds(new Set())
 
       if (!course.isStaff) {
         setStudents([])
@@ -267,6 +277,25 @@ export default function CourseAssignmentsPage() {
     }
   }, [course.id, course.isStaff, isLoaded, isSignedIn, supabase, user])
 
+  useEffect(() => {
+    if (loading) return
+    assignmentsCache.set(course.id, {
+      assignments,
+      students,
+      submittedAssignmentIds,
+      gradedStudentIdsByAssignment,
+      submittedStudentIdsByAssignment,
+    })
+  }, [
+    assignments,
+    course.id,
+    gradedStudentIdsByAssignment,
+    loading,
+    students,
+    submittedAssignmentIds,
+    submittedStudentIdsByAssignment,
+  ])
+
   const sortedAssignments = [...assignments].sort((a, b) => {
     if (!a.due_date) return b.due_date ? 1 : 0
     if (!b.due_date) return -1
@@ -317,9 +346,7 @@ export default function CourseAssignmentsPage() {
         )}
       </header>
 
-      {loading ? (
-        <p>Loading assignments...</p>
-      ) : errorMessage ? (
+      {loading ? null : errorMessage ? (
         <p role="alert">Could not load assignments: {errorMessage}</p>
       ) : sortedAssignments.length === 0 ? (
         <p>No assignments in this course yet.</p>

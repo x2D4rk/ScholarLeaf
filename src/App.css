@@ -53,6 +53,8 @@
 
 /* One primary button, used everywhere */
 .site-nav-sign-up,
+.course-create-trigger,
+.course-create-actions button[type="submit"],
 .course-assignment-create-trigger,
 .course-assignment-grade-actions button,
 .course-assignment-create-actions button,
@@ -139,35 +141,138 @@ main {
 
 .dashboard-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: 1.5rem;
 }
 
 .dashboard-panel {
   min-width: 0;
 }
 
+.course-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
 .dashboard-courses h1 {
-  margin: 0 0 1.25rem;
+  margin: 0;
   color: var(--text-h);
   font-size: 1.5rem;
   font-weight: 600;
 }
 
-.work-todo-panel {
-  padding-left: 1.5rem;
-  border-left: 1px solid var(--border);
+.course-create-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.work-todo-panel h2 {
-  margin: 0 0 0.75rem;
+.course-create-trigger:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.course-create-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.course-create-form h2 {
+  margin: 0;
   color: var(--text-h);
   font-size: 1.1rem;
   font-weight: 600;
 }
 
+.course-create-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(8rem, 1fr);
+  gap: 0.4rem 0.75rem;
+}
+
+.course-create-fields > div {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.course-create-fields label {
+  color: var(--text-h);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.course-create-fields input {
+  min-height: 2.5rem;
+  padding: 0.55rem 0.7rem;
+  color: var(--text-h);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.course-create-dialog {
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: 1.5rem;
+  color: var(--text-h);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+}
+
+.course-create-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.course-create-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.course-create-actions button[type="button"] {
+  min-height: 2.5rem;
+  padding: 0.5rem 0.85rem;
+  color: var(--text-h);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.course-create-actions button[type="button"]:hover:not(:disabled) {
+  background: var(--surface-raised);
+}
+
+.course-create-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.course-create-dialog :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .course-card {
+  position: relative;
+  min-width: 0;
+  border-radius: 8px;
+}
+
+.course-card:has(.course-card-actions[open]) {
+  z-index: 1;
+}
+
+.course-card-link {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -181,12 +286,12 @@ main {
   transition: box-shadow 160ms ease;
 }
 
-.course-card:hover {
+.course-card-link:hover {
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
 }
 
-.course-card:hover .course-card-name,
-.course-card:focus-visible .course-card-name {
+.course-card-link:hover .course-card-name,
+.course-card-link:focus-visible .course-card-name {
   color: var(--link);
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--link) 55%, transparent);
@@ -231,9 +336,98 @@ main {
   line-height: 1.4;
 }
 
+.course-card-actions {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+}
+
+.course-card-actions summary {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  color: var(--text-h);
+  background: color-mix(in srgb, var(--surface) 65%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  border-radius: 6px;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  list-style: none;
+  opacity: 0;
+  transition: opacity 160ms ease 100ms;
+}
+
+.course-card-actions summary::-webkit-details-marker {
+  display: none;
+}
+
+.course-card-link:has(img:hover) ~ .course-card-actions summary,
+.course-card-actions:hover summary,
+.course-card-actions:focus-within summary,
+.course-card-actions[open] summary {
+  opacity: 1;
+}
+
+.course-card-actions summary:hover,
+.course-card-actions[open] summary {
+  background: color-mix(in srgb, var(--surface-raised) 65%, transparent);
+}
+
+.course-card-actions-menu {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  width: 11rem;
+  padding: 0.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+.course-card-actions-menu button {
+  display: block;
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  color: var(--text-h);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.course-card-actions-menu button:hover {
+  background: var(--surface-raised);
+}
+
+.course-card-actions-menu .course-card-delete {
+  color: var(--danger);
+}
+
+.course-card-actions :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (hover: none) {
+  .course-card-actions summary {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .course-card-actions summary {
+    transition: none;
+  }
+}
+
 .course-list-container {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
   gap: 1.25rem;
 }
 
@@ -2219,22 +2413,6 @@ main {
   font-size: 0.8rem;
 }
 
-.work-todo-empty {
-  margin: 0;
-  color: var(--text);
-  line-height: 1.55;
-}
-
-@media (max-width: 1200px) {
-  .dashboard-layout {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .course-list-container {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 760px) {
   body {
     overflow-x: hidden;
@@ -2278,16 +2456,6 @@ main {
   main {
     width: calc(100% - 1.5rem);
     padding: 1.25rem 0 2.5rem;
-  }
-
-  .dashboard-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .work-todo-panel {
-    padding: 1.5rem 0 0;
-    border-top: 1px solid var(--border);
-    border-left: 0;
   }
 
   .course-layout-content {
@@ -2384,9 +2552,24 @@ main {
   }
 
   .course-assignments-header,
-  .course-students-header {
+  .course-students-header,
+  .course-list-header {
     align-items: flex-start;
     flex-wrap: wrap;
+  }
+
+  .course-create-trigger {
+    width: 100%;
+    min-height: 2.75rem;
+  }
+
+  .course-create-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .course-create-dialog {
+    width: calc(100vw - 1rem);
+    padding: 1.1rem;
   }
 
   .course-assignment-title-row {

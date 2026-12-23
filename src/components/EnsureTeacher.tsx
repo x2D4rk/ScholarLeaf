@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useUser } from '@clerk/react'
 import { useSupabase } from '../hooks/useSupabase'
+import { ensureTeacherRow } from '../utils/ensureTeacherRow'
 
 // Renders nothing. When a teacher is signed in, it makes sure
 // they have a row in the teachers table.
@@ -14,19 +15,11 @@ export default function EnsureTeacher() {
     const teacher = user
 
     async function ensureTeacher() {
-      const { error } = await supabase.from('teachers').upsert(
-        {
-          id: teacher.id, // the Clerk user id
-          name: teacher.fullName || teacher.firstName || 'Teacher',
-        },
-        // If a row with this id already exists, do nothing
-        { onConflict: 'id', ignoreDuplicates: true }
-      )
-
+      const { error } = await ensureTeacherRow(supabase, teacher)
       if (error) console.error('Could not create teacher row:', error)
     }
 
-    ensureTeacher()
+    void ensureTeacher()
   }, [isLoaded, isSignedIn, user, supabase])
 
   return null

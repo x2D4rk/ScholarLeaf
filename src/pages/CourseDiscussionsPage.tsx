@@ -99,7 +99,6 @@ export default function CourseDiscussionsPage() {
   const [draft, setDraft] = useState('')
   const [loading, setLoading] = useState(() => !discussionCache.has(courseId))
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [liveError, setLiveError] = useState<string | null>(null)
   const [postError, setPostError] = useState<string | null>(null)
   const [retryDeadline, setRetryDeadline] = useState<number | null>(null)
   const [retrySeconds, setRetrySeconds] = useState<number | null>(null)
@@ -279,15 +278,14 @@ export default function CourseDiscussionsPage() {
           .subscribe((status, error) => {
             if (cancelled) return
             if (status === 'SUBSCRIBED') {
-              setLiveError(null)
               void loadMessages()
             } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-              setLiveError(error?.message ?? 'Connection unavailable.')
+              console.warn('Discussion live updates unavailable:', error)
             }
           })
       } catch (error) {
         if (!cancelled) {
-          setLiveError(error instanceof Error ? error.message : 'Could not connect to live updates.')
+          console.warn('Could not connect discussion live updates:', error)
         }
       }
     }
@@ -456,11 +454,6 @@ export default function CourseDiscussionsPage() {
           followMessages.current = area.scrollHeight - area.scrollTop - area.clientHeight <= 48
         }}
       >
-        {liveError && (
-          <p className="course-discussions-error" role="status">
-            Live updates unavailable: {liveError} Messages will refresh every 15 seconds.
-          </p>
-        )}
         {loadError && (
           <p className="course-discussions-error" role="alert">
             Could not load messages: {loadError}{' '}

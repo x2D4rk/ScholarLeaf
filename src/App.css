@@ -2418,8 +2418,20 @@ main {
     overflow-x: hidden;
   }
 
-  a {
+  * {
     -webkit-tap-highlight-color: transparent;
+  }
+
+  #root :is(
+    button:not(:disabled),
+    input[type="button"]:not(:disabled),
+    input[type="submit"]:not(:disabled),
+    summary,
+    a.course-assignment-create-trigger
+  ):active {
+    color: var(--on-primary);
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
   }
 
   .site-nav {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { useOutletContext } from 'react-router'
 import { useSession, useUser } from '@clerk/react'
 import type { RealtimeChannel } from '@supabase/supabase-js'
@@ -13,6 +13,14 @@ type DiscussionMessage = {
 }
 
 const MESSAGE_LIMIT = 4000
+
+function areMessagesGrouped(previous: DiscussionMessage | undefined, current: DiscussionMessage) {
+  if (!previous || previous.author_id !== current.author_id) return false
+  const previousDate = new Date(previous.created_at)
+  const currentDate = new Date(current.created_at)
+  return previousDate.toDateString() === currentDate.toDateString() &&
+    currentDate.getTime() - previousDate.getTime() < 5 * 60 * 1000
+}
 
 function getInitials(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join('').toUpperCase() || '?'
@@ -34,7 +42,8 @@ function getDateLabel(value: string) {
 }
 
 export default function CourseDiscussionsPage() {
-  const { id: courseId } = useOutletContext<{ id: number }>()
+  const { id: courseId, teacher_id: teacherId, isStaff } =
+    useOutletContext<{ id: number; teacher_id: string; isStaff: boolean }>()
   const { user } = useUser()
   const { session } = useSession()
   const supabase = useSupabase()
@@ -44,9 +53,64 @@ export default function CourseDiscussionsPage() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [liveError, setLiveError] = useState<string | null>(null)
   const [postError, setPostError] = useState<string | null>(null)
+  const [retryDeadline, setRetryDeadline] = useState<number | null>(null)
+  const [retrySeconds, setRetrySeconds] = useState<number | null>(null)
   const [posting, setPosting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [deletingMessageId, setDeletingMessageId] = useState<number | null>(null)
+  const [shiftPressed, setShiftPressed] = useState(false)
   const active = useRef(false)
   const requestId = useRef(0)
+  const messageInput = useRef<HTMLTextAreaElement>(null)
+  const focusAfterPost = useRef(false)
+  const messageArea = useRef<HTMLDivElement>(null)
+  const followMessages = useRef(true)
+  const canDeleteMessages = isStaff && user?.id === teacherId
+
+  useEffect(() => {
+    if (retryDeadline === null) return
+
+    const timer = window.setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((retryDeadline - performance.now()) / 1000))
+      setRetrySeconds(remaining)
+      if (remaining === 0) window.clearInterval(timer)
+    }, 250)
+
+    return () => window.clearInterval(timer)
+  }, [retryDeadline])
+
+  useLayoutEffect(() => {
+    const area = messageArea.current
+    if (area && followMessages.current) area.scrollTop = area.scrollHeight
+  }, [messages])
+
+  useEffect(() => {
+    if (!posting && focusAfterPost.current) {
+      focusAfterPost.current = false
+      messageInput.current?.focus()
+    }
+  }, [draft, posting])
+
+  useEffect(() => {
+    if (!canDeleteMessages) return
+
+    function updateShift(event: KeyboardEvent) {
+      setShiftPressed(event.shiftKey)
+    }
+
+    function clearShift() {
+      setShiftPressed(false)
+    }
+
+    window.addEventListener('keydown', updateShift)
+    window.addEventListener('keyup', updateShift)
+    window.addEventListener('blur', clearShift)
+    return () => {
+      window.removeEventListener('keydown', updateShift)
+      window.removeEventListener('keyup', updateShift)
+      window.removeEventListener('blur', clearShift)
+    }
+  }, [canDeleteMessages])
 
   const loadMessages = useCallback(async () => {
     const request = ++requestId.current
@@ -137,24 +201,81 @@ export default function CourseDiscussionsPage() {
 
     setPosting(true)
     setPostError(null)
+    setRetryDeadline(null)
+    setRetrySeconds(null)
     const { error } = await supabase
       .from('discussion_messages')
       .insert({ course_id: courseId, body })
 
     if (!active.current) return
-    setPosting(false)
     if (error) {
+      setPosting(false)
       setPostError(error.message)
+      if (error.hint === 'discussion_rate_limit') {
+        const seconds = Number(error.details)
+        if (error.details && Number.isInteger(seconds) && seconds > 0 && seconds <= 30) {
+          setRetrySeconds(seconds)
+          setRetryDeadline(performance.now() + seconds * 1000)
+        } else {
+          console.error('Invalid discussion rate-limit retry time:', error.details)
+        }
+      }
       return
     }
+    focusAfterPost.current = true
+    followMessages.current = true
+    setPosting(false)
     setDraft('')
     await loadMessages()
   }
 
+  async function deleteMessage(messageId: number) {
+    if (deletingMessageId !== null) return
+
+    setDeletingMessageId(messageId)
+    setDeleteError(null)
+    const { data, error } = await supabase
+      .from('discussion_messages')
+      .delete()
+      .eq('course_id', courseId)
+      .eq('id', messageId)
+      .select('id')
+
+    if (!active.current) return
+    setDeletingMessageId(null)
+    if (error) {
+      setDeleteError(`Could not delete message: ${error.message}`)
+      return
+    }
+    if (!data?.length) {
+      setDeleteError('No message was deleted. It may have already been removed or you may not have permission.')
+      return
+    }
+
+    requestId.current++
+    setMessages((current) => current.filter((message) => message.id !== messageId))
+    await loadMessages()
+  }
+
   return (
-    <div className="course-discussions">
+    <div
+      className={`course-discussions${shiftPressed ? ' is-shift-pressed' : ''}`}
+      onPointerEnter={(event) => {
+        if (canDeleteMessages) setShiftPressed(event.shiftKey)
+      }}
+    >
       <h2 className="course-discussions-title">Discussions</h2>
-      <div className="course-discussions-content">
+      <div
+        ref={messageArea}
+        className="course-discussions-content"
+        role="region"
+        aria-label="Discussion messages"
+        tabIndex={0}
+        onScroll={(event) => {
+          const area = event.currentTarget
+          followMessages.current = area.scrollHeight - area.scrollTop - area.clientHeight <= 48
+        }}
+      >
         {liveError && (
           <p className="course-discussions-error" role="status">
             Live updates unavailable: {liveError} Messages will refresh every 15 seconds.
@@ -174,16 +295,17 @@ export default function CourseDiscussionsPage() {
           <ol className="course-discussions-list" aria-label="Discussion messages">
             {messages.map((message, index) => {
               const previous = messages[index - 1]
+              const next = messages[index + 1]
               const date = new Date(message.created_at)
               const newDay = !previous || new Date(previous.created_at).toDateString() !== date.toDateString()
-              const grouped = !newDay && previous.author_id === message.author_id &&
-                date.getTime() - new Date(previous.created_at).getTime() < 5 * 60 * 1000
+              const grouped = areMessagesGrouped(previous, message)
+              const hasGroupedNext = next && areMessagesGrouped(message, next)
               const isOwn = message.author_id === user?.id
 
               return (
                 <li key={message.id}>
                   {newDay && <div className="course-discussions-date">{getDateLabel(message.created_at)}</div>}
-                  <div className={`course-discussions-message${isOwn ? ' is-own' : ''}${grouped ? ' is-grouped' : ''}`}>
+                  <div className={`course-discussions-message${isOwn ? ' is-own' : ''}${grouped ? ' is-grouped' : ''}${hasGroupedNext ? ' has-grouped-next' : ''}`}>
                     {!grouped && (
                       <span className={`course-discussions-avatar color-${getAvatarColor(message.author_id)}`} aria-hidden="true">
                         {getInitials(message.author_name)}
@@ -198,6 +320,30 @@ export default function CourseDiscussionsPage() {
                       </div>
                       <p className="course-discussions-bubble">{message.body}</p>
                     </div>
+                    {canDeleteMessages && (
+                      <button
+                        type="button"
+                        className="course-discussions-delete"
+                        aria-label={`${deletingMessageId === message.id ? 'Deleting' : 'Delete'} message from ${message.author_name} at ${date.toLocaleString()}`}
+                        title={deletingMessageId === message.id ? 'Deleting message...' : 'Delete message'}
+                        disabled={deletingMessageId !== null}
+                        onClick={() => void deleteMessage(message.id)}
+                      >
+                        <svg
+                          aria-hidden="true"
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.75"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" />
+                        </svg>
+                      </button>
+                    )}
                   </div>
                 </li>
               )
@@ -205,11 +351,24 @@ export default function CourseDiscussionsPage() {
           </ol>
         )}
       </div>
+      {deleteError && <p className="course-discussions-error" role="alert">{deleteError}</p>}
       <form className="course-discussions-form" onSubmit={(event) => void postMessage(event)}>
-        {postError && <p className="course-discussions-error" role="alert">Could not post message: {postError}</p>}
+        {postError && (
+          <p className="course-discussions-error" role="alert">
+            Could not post message: {postError}{' '}
+            {retrySeconds !== null && (
+              retrySeconds > 0 ? (
+                <span aria-live="off">Try again in {retrySeconds} second{retrySeconds === 1 ? '' : 's'}.</span>
+              ) : (
+                <span role="status">You can try sending again now.</span>
+              )
+            )}
+          </p>
+        )}
         <div className="course-discussions-compose">
           <label className="is-visually-hidden" htmlFor="discussion-message">Your message</label>
           <textarea
+            ref={messageInput}
             id="discussion-message"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
@@ -230,7 +389,9 @@ export default function CourseDiscussionsPage() {
           </button>
         </div>
         <p className="course-discussions-hint">Enter to send · Shift + Enter for a new line</p>
-        <p className="course-discussions-hint">Showing the latest 100 messages · Refreshes automatically</p>
+        {canDeleteMessages && (
+          <p className="course-discussions-hint course-discussions-delete-hint">Shift + hover to delete</p>
+        )}
       </form>
     </div>
   )

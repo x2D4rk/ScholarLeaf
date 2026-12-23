@@ -2418,6 +2418,10 @@ main {
     overflow-x: hidden;
   }
 
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
   .site-nav {
     flex: 0 0 auto;
     padding: 0.45rem 0.75rem;

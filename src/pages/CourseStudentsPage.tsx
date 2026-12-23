@@ -386,10 +386,10 @@ export default function CourseStudentsPage() {
         <p>No students match: {searchQuery}</p>
       ) : (
         <div className="course-student-table-wrap">
-          <table className="course-student-table">
-            <thead>
-              <tr>
-                <th scope="col" aria-sort={nameSortDirection}>
+          <table className="course-student-table course-student-roster-table" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader" aria-sort={nameSortDirection}>
                   <button
                     type="button"
                     className="course-student-sort-button"
@@ -405,12 +405,12 @@ export default function CourseStudentsPage() {
                     </span>
                   </button>
                 </th>
-                <th scope="col">Missing work</th>
-                <th scope="col">Current grade</th>
-                <th scope="col" aria-label="Actions" />
+                <th scope="col" role="columnheader">Missing work</th>
+                <th scope="col" role="columnheader">Current grade</th>
+                <th scope="col" role="columnheader" aria-label="Actions" />
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {filteredStudents.map((student) => {
                 const menuOpen = openMenuStudentId === student.id
                 const studentName = getStudentName(student)
@@ -420,12 +420,13 @@ export default function CourseStudentsPage() {
                   <tr
                     key={student.id}
                     className="course-student-row"
+                    role="row"
                     onClick={(event) => {
                       if (event.target instanceof Element && event.target.closest('button')) return
                       setStudentToView(student)
                     }}
                   >
-                    <td>
+                    <td role="cell">
                       <button
                         type="button"
                         className="course-student-overview-trigger"
@@ -439,11 +440,15 @@ export default function CourseStudentsPage() {
                         <span>{studentName}</span>
                       </button>
                     </td>
-                    <td className="course-student-placeholder">—</td>
-                    <td className={currentGrade === undefined ? 'course-student-placeholder' : undefined}>
+                    <td role="cell" className="course-student-placeholder">
+                      <span className="mobile-table-label" aria-hidden="true">Missing work</span>
+                      —
+                    </td>
+                    <td role="cell" className={currentGrade === undefined ? 'course-student-placeholder' : undefined}>
+                      <span className="mobile-table-label" aria-hidden="true">Current grade</span>
                       {currentGrade === undefined ? '—' : `${currentGrade.toFixed(1)}%`}
                     </td>
-                    <td className="course-student-actions-cell">
+                    <td role="cell" className="course-student-actions-cell">
                       <div
                         className="course-student-row-actions"
                       >

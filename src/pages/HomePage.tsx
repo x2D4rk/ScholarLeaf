@@ -1,6 +1,5 @@
 import { Show } from "@clerk/react";
 import CourseList from "../components/CourseList";
-import WorkToDo from "../components/WorkToDo";
 import LandingPage from "./LandingPage";
 
 export default function HomePage() {
@@ -11,7 +10,6 @@ export default function HomePage() {
                 <section className="dashboard-panel dashboard-courses">
                 <CourseList />
                 </section>
-                <WorkToDo />
             </div>
         </Show>
         <Show when="signed-out">

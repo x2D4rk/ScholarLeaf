@@ -2634,6 +2634,40 @@ main {
   gap: 0.5rem;
 }
 
+.landing .landing-legal {
+  display: flex;
+  gap: 1rem;
+  margin: 2rem 0 0;
+  font-size: 0.9rem;
+}
+
+.legal-page {
+  max-width: 44rem;
+  padding: 2rem 0 3rem;
+  text-align: left;
+}
+
+.legal-page h1 {
+  margin: 0 0 0.25rem;
+  color: var(--text-h);
+}
+
+.legal-page h2 {
+  margin: 1.75rem 0 0.5rem;
+  color: var(--text-h);
+  font-size: 1.15rem;
+}
+
+.legal-page p,
+.legal-page li {
+  line-height: 1.6;
+}
+
+.legal-updated {
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

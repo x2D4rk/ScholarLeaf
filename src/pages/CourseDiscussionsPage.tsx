@@ -22,10 +22,38 @@ type DiscussionMessage = {
 
 const MESSAGE_LIMIT = 4000
 const discussionCache = new Map<number, DiscussionMessage[]>()
+const canadianTimeZones = new Set([
+  'America/Atikokan',
+  'America/Blanc-Sablon',
+  'America/Cambridge_Bay',
+  'America/Creston',
+  'America/Dawson',
+  'America/Dawson_Creek',
+  'America/Edmonton',
+  'America/Fort_Nelson',
+  'America/Glace_Bay',
+  'America/Goose_Bay',
+  'America/Halifax',
+  'America/Inuvik',
+  'America/Iqaluit',
+  'America/Moncton',
+  'America/Rankin_Inlet',
+  'America/Regina',
+  'America/Resolute',
+  'America/St_Johns',
+  'America/Swift_Current',
+  'America/Toronto',
+  'America/Vancouver',
+  'America/Whitehorse',
+  'America/Winnipeg',
+])
+const localTimeOptions = new Intl.DateTimeFormat().resolvedOptions()
 const localTimeFormatter = new Intl.DateTimeFormat(undefined, {
   hour: 'numeric',
   minute: '2-digit',
-  timeZoneName: 'short',
+  ...(canadianTimeZones.has(localTimeOptions.timeZone)
+    ? { hour12: true }
+    : {}),
 })
 
 function areMessagesGrouped(previous: DiscussionMessage | undefined, current: DiscussionMessage) {
@@ -140,9 +168,32 @@ export default function CourseDiscussionsPage() {
   useEffect(() => {
     if (!posting && focusAfterPost.current) {
       focusAfterPost.current = false
-      messageInput.current?.focus()
+      const input = messageInput.current
+      input?.focus({ preventScroll: true })
+      window.setTimeout(() => input?.scrollIntoView({ block: 'end', behavior: 'smooth' }), 50)
     }
   }, [draft, posting])
+
+  useEffect(() => {
+    const viewport = window.visualViewport
+    if (!viewport) return
+
+    function updateVisibleHeight() {
+      document.documentElement.style.setProperty(
+        '--discussion-viewport-height',
+        `${viewport?.height ?? window.innerHeight}px`,
+      )
+    }
+
+    updateVisibleHeight()
+    viewport.addEventListener('resize', updateVisibleHeight)
+    viewport.addEventListener('scroll', updateVisibleHeight)
+    return () => {
+      viewport.removeEventListener('resize', updateVisibleHeight)
+      viewport.removeEventListener('scroll', updateVisibleHeight)
+      document.documentElement.style.removeProperty('--discussion-viewport-height')
+    }
+  }, [])
 
   useEffect(() => {
     if (!canDeleteMessages) return
@@ -528,7 +579,9 @@ export default function CourseDiscussionsPage() {
             {posting ? 'Sending...' : 'Send'}
           </button>
         </div>
-        <p className="course-discussions-hint">Enter to send · Shift + Enter for a new line</p>
+        <p className="course-discussions-hint course-discussions-keyboard-hint">
+          Enter to send · Shift + Enter for a new line
+        </p>
         {canDeleteMessages && (
           <p className="course-discussions-hint course-discussions-delete-hint">Shift + hover to delete</p>
         )}

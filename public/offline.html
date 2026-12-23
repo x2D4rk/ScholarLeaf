@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#365947" />
+    <title>Offline - StudentManager</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #f5f3ee;
+        color: #1c1b17;
+        font-family: system-ui, sans-serif;
+        text-align: center;
+      }
+      main { padding: 2rem; }
+      p { color: #57544b; }
+      button {
+        padding: 0.75rem 1.25rem;
+        border: 0;
+        border-radius: 0.5rem;
+        background: #365947;
+        color: white;
+        font: inherit;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>You're offline</h1>
+      <p>Reconnect to access your courses, assignments, and discussions.</p>
+      <button onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>
